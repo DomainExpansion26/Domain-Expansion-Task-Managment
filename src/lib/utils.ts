@@ -129,14 +129,14 @@ export function getInitials(name?: string | null): string {
 }
 
 export function getAvatarGradient(name?: string | null): string {
-  if (!name) return "from-slate-700 to-slate-900";
+  if (!name) return "from-slate-700 to-slate-900 avatar-grad-default";
   const colors = [
-    "from-orange-500 to-amber-600",
-    "from-blue-600 to-indigo-700",
-    "from-purple-600 to-pink-600",
-    "from-emerald-600 to-teal-700",
-    "from-rose-600 to-red-700",
-    "from-cyan-600 to-blue-700",
+    "from-orange-500 to-amber-600 avatar-grad-0",
+    "from-blue-600 to-indigo-700 avatar-grad-1",
+    "from-purple-600 to-pink-600 avatar-grad-2",
+    "from-emerald-600 to-teal-700 avatar-grad-3",
+    "from-rose-600 to-red-700 avatar-grad-4",
+    "from-cyan-600 to-blue-700 avatar-grad-5",
   ];
   let hash = 0;
   for (let i = 0; i < name.length; i++) {
@@ -144,5 +144,23 @@ export function getAvatarGradient(name?: string | null): string {
   }
   const index = Math.abs(hash) % colors.length;
   return colors[index];
+}
+
+export function getAvatarStyle(name?: string | null): React.CSSProperties {
+  const gradients = [
+    "linear-gradient(135deg, #f97316 0%, #d97706 100%)",
+    "linear-gradient(135deg, #2563eb 0%, #4338ca 100%)",
+    "linear-gradient(135deg, #9333ea 0%, #db2777 100%)",
+    "linear-gradient(135deg, #059669 0%, #0f766e 100%)",
+    "linear-gradient(135deg, #e11d48 0%, #b91c1c 100%)",
+    "linear-gradient(135deg, #0891b2 0%, #1d4ed8 100%)",
+  ];
+  if (!name) return { background: "linear-gradient(135deg, #475569 0%, #1e293b 100%)", color: "#FFFFFF" };
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) {
+    hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  const index = Math.abs(hash) % gradients.length;
+  return { background: gradients[index], color: "#FFFFFF" };
 }
 

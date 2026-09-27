@@ -401,6 +401,66 @@ html.light .text-\[\#777\],
 }
 
 /* 4. SOLID ACTION BUTTONS, GRADIENT BADGES & AVATAR INITIALS (Pure White Text) */
+html.light button[class*="bg-[#FF6200]"],
+html.light button.bg-brand-orange,
+html.light a[class*="bg-[#FF6200]"],
+[data-theme="light"] button[class*="bg-[#FF6200]"],
+[data-theme="light"] button.bg-brand-orange,
+[data-theme="light"] a[class*="bg-[#FF6200]"] {
+  background-color: #FF6200 !important;
+  border-color: #FF6200 !important;
+  color: #FFFFFF !important;
+}
+
+html.light button[class*="bg-[#FF6200]"]:hover,
+html.light button.bg-brand-orange:hover,
+[data-theme="light"] button[class*="bg-[#FF6200]"]:hover,
+[data-theme="light"] button.bg-brand-orange:hover {
+  background-color: #E05600 !important;
+  border-color: #E05600 !important;
+  color: #FFFFFF !important;
+}
+
+/* Concrete Avatar Gradients with Guaranteed High Contrast */
+.avatar-grad-default {
+  background: linear-gradient(135deg, #475569, #1e293b) !important;
+  color: #FFFFFF !important;
+}
+.avatar-grad-0 {
+  background: linear-gradient(135deg, #f97316, #d97706) !important;
+  color: #FFFFFF !important;
+}
+.avatar-grad-1 {
+  background: linear-gradient(135deg, #2563eb, #4338ca) !important;
+  color: #FFFFFF !important;
+}
+.avatar-grad-2 {
+  background: linear-gradient(135deg, #9333ea, #db2777) !important;
+  color: #FFFFFF !important;
+}
+.avatar-grad-3 {
+  background: linear-gradient(135deg, #059669, #0f766e) !important;
+  color: #FFFFFF !important;
+}
+.avatar-grad-4 {
+  background: linear-gradient(135deg, #e11d48, #b91c1c) !important;
+  color: #FFFFFF !important;
+}
+.avatar-grad-5 {
+  background: linear-gradient(135deg, #0891b2, #1d4ed8) !important;
+  color: #FFFFFF !important;
+}
+
+.avatar-grad-default *,
+.avatar-grad-0 *,
+.avatar-grad-1 *,
+.avatar-grad-2 *,
+.avatar-grad-3 *,
+.avatar-grad-4 *,
+.avatar-grad-5 * {
+  color: #FFFFFF !important;
+}
+
 html.light button.bg-emerald-600,
 html.light button.bg-rose-600,
 html.light button.bg-red-600,
@@ -622,6 +682,30 @@ html.light .text-\[\#FF8C42\],
   color: #EA580C !important;
 }
 
+html.light .bg-slate-500\/15,
+html.light .bg-slate-500\/10,
+html.light .bg-gray-500\/15,
+html.light .bg-gray-500\/10,
+[data-theme="light"] .bg-slate-500\/15,
+[data-theme="light"] .bg-slate-500\/10,
+[data-theme="light"] .bg-gray-500\/15,
+[data-theme="light"] .bg-gray-500\/10 {
+  background-color: #F1F5F9 !important;
+  color: #334155 !important;
+  border-color: #CBD5E1 !important;
+}
+
+html.light .text-slate-300,
+html.light .text-slate-400,
+html.light .text-gray-300,
+html.light .text-gray-400,
+[data-theme="light"] .text-slate-300,
+[data-theme="light"] .text-slate-400,
+[data-theme="light"] .text-gray-300,
+[data-theme="light"] .text-gray-400 {
+  color: #475569 !important;
+}
+
 /* 6. Navigation Sidebar Links & Profile */
 html.light aside,
 [data-theme="light"] aside {
@@ -713,16 +797,42 @@ html.light header,
   border-color: #E2E8F0 !important;
 }
 
-html.light header button,
-[data-theme="light"] header button {
+html.light header button:not([class*="bg-[#FF6200]"]):not(.bg-brand-orange),
+[data-theme="light"] header button:not([class*="bg-[#FF6200]"]):not(.bg-brand-orange) {
   background-color: #F8FAFC !important;
   border-color: #E2E8F0 !important;
   color: #334155 !important;
 }
 
-html.light header button span,
-[data-theme="light"] header button span {
+html.light header button:not([class*="bg-[#FF6200]"]):not(.bg-brand-orange) span,
+[data-theme="light"] header button:not([class*="bg-[#FF6200]"]):not(.bg-brand-orange) span {
   color: #334155 !important;
+}
+
+/* Header Primary Action Button (New Task) */
+html.light header button[class*="bg-[#FF6200]"],
+html.light header button.bg-brand-orange,
+[data-theme="light"] header button[class*="bg-[#FF6200]"],
+[data-theme="light"] header button.bg-brand-orange {
+  background-color: #FF6200 !important;
+  border-color: #FF6200 !important;
+  color: #FFFFFF !important;
+}
+
+html.light header button[class*="bg-[#FF6200]"]:hover,
+html.light header button.bg-brand-orange:hover,
+[data-theme="light"] header button[class*="bg-[#FF6200]"]:hover,
+[data-theme="light"] header button.bg-brand-orange:hover {
+  background-color: #E05600 !important;
+  border-color: #E05600 !important;
+  color: #FFFFFF !important;
+}
+
+html.light header button[class*="bg-[#FF6200]"] *,
+html.light header button.bg-brand-orange *,
+[data-theme="light"] header button[class*="bg-[#FF6200]"] *,
+[data-theme="light"] header button.bg-brand-orange * {
+  color: #FFFFFF !important;
 }
 
 html.light header kbd,

@@ -42,7 +42,7 @@ import {
 } from "lucide-react";
 import { MemberManageModal } from "@/components/modals/MemberManageModal";
 import { ConfirmActionModal } from "@/components/modals/ConfirmActionModal";
-import { formatDate, formatDateTime, getInitials, getAvatarGradient } from "@/lib/utils";
+import { formatDate, formatDateTime, getInitials, getAvatarGradient, getAvatarStyle } from "@/lib/utils";
 
 interface SuperAdminViewProps {
   currentUser: any;
@@ -1056,6 +1056,7 @@ export function SuperAdminView({ currentUser }: SuperAdminViewProps) {
                                     className={`w-9 h-9 rounded-full bg-gradient-to-tr ${getAvatarGradient(
                                       m.name
                                     )} text-white font-bold text-xs flex items-center justify-center border border-white/20 shadow-xs flex-shrink-0`}
+                                    style={getAvatarStyle(m.name)}
                                   >
                                     {getInitials(m.name)}
                                   </div>
@@ -2265,6 +2266,7 @@ export function SuperAdminView({ currentUser }: SuperAdminViewProps) {
                           className={`w-9 h-9 rounded-full bg-gradient-to-tr ${getAvatarGradient(
                             candidate.name
                           )} text-white font-bold text-xs flex items-center justify-center`}
+                          style={getAvatarStyle(candidate.name)}
                         >
                           {getInitials(candidate.name)}
                         </div>

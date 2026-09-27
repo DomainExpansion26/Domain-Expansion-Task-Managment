@@ -24,7 +24,7 @@ import {
   UserCheck,
   Building2,
 } from "lucide-react";
-import { getInitials, getAvatarGradient, formatDate, getPriorityColor, getStatusColor } from "@/lib/utils";
+import { getInitials, getAvatarGradient, getAvatarStyle, formatDate, getPriorityColor, getStatusColor } from "@/lib/utils";
 
 interface TeamViewProps {
   users: any[];
@@ -163,18 +163,18 @@ export function TeamView({
   const getRoleBadge = (role: string) => {
     switch (role) {
       case "SUPER_ADMIN":
-        return { label: "Super Admin", bg: "bg-purple-500/15 border-purple-500/30 text-purple-300" };
+        return { label: "Super Admin", bg: "bg-purple-100 border-purple-300 text-purple-800 font-bold" };
       case "HR_ADMIN":
-        return { label: "HR Admin", bg: "bg-pink-500/15 border-pink-500/30 text-pink-300" };
+        return { label: "HR Admin", bg: "bg-pink-100 border-pink-300 text-pink-800 font-bold" };
       case "MANAGER":
       case "PROJECT_MANAGER":
-        return { label: "Manager", bg: "bg-blue-500/15 border-blue-500/30 text-blue-300" };
+        return { label: "Manager", bg: "bg-blue-100 border-blue-300 text-blue-800 font-bold" };
       case "TEAM_LEAD":
-        return { label: "Team Lead", bg: "bg-amber-500/15 border-amber-500/30 text-amber-300" };
+        return { label: "Team Lead", bg: "bg-amber-100 border-amber-300 text-amber-800 font-bold" };
       case "QA":
-        return { label: "QA Engineer", bg: "bg-emerald-500/15 border-emerald-500/30 text-emerald-300" };
+        return { label: "QA Engineer", bg: "bg-emerald-100 border-emerald-300 text-emerald-800 font-bold" };
       default:
-        return { label: "Member", bg: "bg-slate-500/15 border-slate-500/30 text-slate-300" };
+        return { label: "Member", bg: "bg-slate-100 border-slate-300 text-slate-700 font-bold" };
     }
   };
 
@@ -301,6 +301,7 @@ export function TeamView({
                   ) : (
                     <div
                       className={`w-12 h-12 rounded-2xl bg-gradient-to-tr ${getAvatarGradient(user.name)} flex items-center justify-center text-sm font-bold text-white uppercase border border-slate-200 shadow-sm flex-shrink-0`}
+                      style={getAvatarStyle(user.name)}
                     >
                       {getInitials(user.name)}
                     </div>
@@ -396,6 +397,7 @@ export function TeamView({
                           className={`w-12 h-12 rounded-xl bg-gradient-to-tr ${getAvatarGradient(
                             selectedUser.name
                           )} flex items-center justify-center text-base font-bold text-white uppercase border border-slate-200 shadow`}
+                          style={getAvatarStyle(selectedUser.name)}
                         >
                           {getInitials(selectedUser.name)}
                         </div>
@@ -825,7 +827,7 @@ export function TeamView({
                           className={`px-2.5 py-1 rounded-xl font-bold transition-all whitespace-nowrap cursor-pointer ${
                             taskStatusFilter === f.id
                               ? "bg-[#FF6200] text-white shadow-sm"
-                              : "bg-slate-50 text-slate-600 hover:text-slate-900 border border-slate-200"
+                              : "bg-slate-100 text-slate-700 hover:text-slate-900 border border-slate-200"
                           }`}
                         >
                           {f.label}

@@ -393,10 +393,10 @@ export function AppShell({
             {/* Create Task Button */}
             <button
               onClick={onOpenCreateTask}
-              className="flex items-center gap-1 sm:gap-1.5 px-3 sm:px-4 py-1.5 rounded-xl bg-[#FF6200] hover:bg-[#e05600] text-white text-xs font-bold shadow-md shadow-[#FF6200]/20 transition-all cursor-pointer"
+              className="flex items-center gap-1 sm:gap-1.5 px-3 sm:px-4 py-1.5 rounded-xl bg-[#FF6200] hover:bg-[#e05600] !text-white text-xs font-bold shadow-md shadow-[#FF6200]/20 transition-all cursor-pointer"
             >
-              <Plus className="w-4 h-4" />
-              <span className="hidden sm:inline">New Task</span>
+              <Plus className="w-4 h-4 !text-white" />
+              <span className="hidden sm:inline !text-white">New Task</span>
             </button>
           </div>
         </header>

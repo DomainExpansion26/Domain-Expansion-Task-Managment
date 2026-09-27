@@ -29,10 +29,10 @@ export default function HRAdminPage() {
 
   if (loading || !currentUser) {
     return (
-      <div className="h-screen w-screen flex items-center justify-center bg-white text-white text-xs">
+      <div className="h-screen w-screen flex items-center justify-center bg-slate-50 text-slate-800 text-xs">
         <div className="flex items-center gap-3">
           <div className="w-5 h-5 border-2 border-pink-500 border-t-transparent rounded-full animate-spin" />
-          <span>Verifying HR Admin Authorization...</span>
+          <span className="font-semibold text-slate-700">Verifying HR Admin Authorization...</span>
         </div>
       </div>
     );

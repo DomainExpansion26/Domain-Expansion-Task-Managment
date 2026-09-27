@@ -5,6 +5,16 @@ module.exports = {
     "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
+    "./src/lib/**/*.{js,ts}",
+  ],
+  safelist: [
+    "from-orange-500", "to-amber-600",
+    "from-blue-600", "to-indigo-700",
+    "from-purple-600", "to-pink-600",
+    "from-emerald-600", "to-teal-700",
+    "from-rose-600", "to-red-700",
+    "from-cyan-600", "to-blue-700",
+    "from-slate-700", "to-slate-900",
   ],
   theme: {
     extend: {

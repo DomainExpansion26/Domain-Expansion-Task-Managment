@@ -50,10 +50,10 @@ function HRMSDashboardContent() {
 
   if (loading || !currentUser) {
     return (
-      <div className="h-screen w-screen flex items-center justify-center bg-white text-white text-xs">
+      <div className="h-screen w-screen flex items-center justify-center bg-slate-50 text-slate-800 text-xs">
         <div className="flex items-center gap-3">
           <div className="w-5 h-5 border-2 border-cyan-500 border-t-transparent rounded-full animate-spin" />
-          <span>Opening HRMS Portal...</span>
+          <span className="font-semibold text-slate-700">Opening HRMS Portal...</span>
         </div>
       </div>
     );
@@ -88,10 +88,10 @@ export default function HRMSDashboardPage() {
   return (
     <Suspense
       fallback={
-        <div className="h-screen w-screen flex items-center justify-center bg-white text-white text-xs">
+        <div className="h-screen w-screen flex items-center justify-center bg-slate-50 text-slate-800 text-xs">
           <div className="flex items-center gap-3">
             <div className="w-5 h-5 border-2 border-cyan-500 border-t-transparent rounded-full animate-spin" />
-            <span>Loading HRMS Portal...</span>
+            <span className="font-semibold text-slate-700">Loading HRMS Portal...</span>
           </div>
         </div>
       }
