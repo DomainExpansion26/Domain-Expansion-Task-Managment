@@ -96,9 +96,17 @@ export function AppShell({
   }, [onOpenSearch, onOpenCreateTask]);
 
   const userRole = currentUser?.role || "MEMBER";
+  const userJobTitle = (currentUser?.jobTitle || "").toLowerCase();
   const isSuper = isSuperAdmin(userRole);
   const isHR = isHRAdmin(userRole);
-  const isManagerOrLead = userRole === "MANAGER" || userRole === "PROJECT_MANAGER" || userRole === "TEAM_LEAD" || isSuper;
+  const isManagerOrLead =
+    userRole === "MANAGER" ||
+    userRole === "PROJECT_MANAGER" ||
+    userRole === "TEAM_LEAD" ||
+    userJobTitle.includes("cmo") ||
+    userJobTitle.includes("manager") ||
+    userJobTitle.includes("lead") ||
+    isSuper;
   const isQAUser = userRole === "QA" || isManagerOrLead;
 
   const navItems = [

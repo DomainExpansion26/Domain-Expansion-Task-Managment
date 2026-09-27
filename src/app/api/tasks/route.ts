@@ -80,15 +80,31 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // Project membership scoping: Non-superadmins only see tasks in assigned projects
+    // Project and Task access scoping: Non-superadmins see tasks for projects they belong to, lead, manage, or tasks assigned to them/their team
     if (currentUser.role !== "SUPER_ADMIN") {
-      where.project = {
-        members: {
-          some: {
-            userId: currentUser.id,
-          },
-        },
+      const accessFilter = {
+        OR: [
+          { project: { members: { some: { userId: currentUser.id } } } },
+          { project: { leadId: currentUser.id } },
+          { project: { managerId: currentUser.id } },
+          { project: { teamLeadId: currentUser.id } },
+          { assignees: { some: { userId: currentUser.id } } },
+          { reporterId: currentUser.id },
+          { accountableId: currentUser.id },
+          { shares: { some: { userId: currentUser.id } } },
+          { assignees: { some: { user: { OR: [{ managerId: currentUser.id }, { teamLeadId: currentUser.id }] } } } },
+          { reporter: { OR: [{ managerId: currentUser.id }, { teamLeadId: currentUser.id }] } },
+        ],
       };
+
+      if (where.OR) {
+        where.AND = [{ OR: where.OR }, accessFilter];
+        delete where.OR;
+      } else if (where.AND) {
+        where.AND.push(accessFilter);
+      } else {
+        where.AND = [accessFilter];
+      }
     }
 
     // Sorting
@@ -297,6 +313,24 @@ export async function POST(request: NextRequest) {
     if (project.leadId) projectMemberUserIds.add(project.leadId);
     if (project.managerId) projectMemberUserIds.add(project.managerId);
     if (project.teamLeadId) projectMemberUserIds.add(project.teamLeadId);
+
+    // Auto-enroll valid assigned workspace users into the project if not already members
+    for (const rawId of rawAssigneeList) {
+      if (rawId && !projectMemberUserIds.has(rawId)) {
+        try {
+          await prisma.projectMember.create({
+            data: {
+              projectId,
+              userId: rawId,
+              role: "MEMBER",
+            },
+          });
+          projectMemberUserIds.add(rawId);
+        } catch {
+          // In case of concurrent insert or already exists
+        }
+      }
+    }
 
     // Deduplicate and filter assignees
     let uniqueAssigneeIds = Array.from(new Set(rawAssigneeList)).filter(

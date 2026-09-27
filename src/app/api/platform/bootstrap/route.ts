@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma, withDbRetry } from "@/lib/prisma";
 import { getCurrentUserFromRequest } from "@/lib/auth";
-import { ROLE_PERMISSIONS, normalizeRole } from "@/lib/permissions";
+import { ROLE_PERMISSIONS, normalizeRole, normalizeProjectRole } from "@/lib/permissions";
 
 export async function GET(request: NextRequest) {
   try {
@@ -17,16 +17,21 @@ export async function GET(request: NextRequest) {
     const permissions = ROLE_PERMISSIONS[normalizedRole] || [];
     const isSuper = currentUser.role === "SUPER_ADMIN";
 
-    // Task query filter
+    // Task query filter: superadmins see all tasks; others see tasks they lead, manage, report, assigned to, or their team members
     const taskWhere: any = {};
     if (!isSuper) {
-      taskWhere.project = {
-        members: {
-          some: {
-            userId: currentUser.id,
-          },
-        },
-      };
+      taskWhere.OR = [
+        { project: { members: { some: { userId: currentUser.id } } } },
+        { project: { leadId: currentUser.id } },
+        { project: { managerId: currentUser.id } },
+        { project: { teamLeadId: currentUser.id } },
+        { assignees: { some: { userId: currentUser.id } } },
+        { reporterId: currentUser.id },
+        { accountableId: currentUser.id },
+        { shares: { some: { userId: currentUser.id } } },
+        { assignees: { some: { user: { OR: [{ managerId: currentUser.id }, { teamLeadId: currentUser.id }] } } } },
+        { reporter: { OR: [{ managerId: currentUser.id }, { teamLeadId: currentUser.id }] } },
+      ];
     }
 
     // Projects query filter
@@ -99,6 +104,12 @@ export async function GET(request: NextRequest) {
                   },
                 },
               },
+            },
+            tasks: {
+              select: { id: true, status: true, priority: true, dueDate: true },
+            },
+            sprints: {
+              select: { id: true, name: true, status: true },
             },
             _count: {
               select: {
@@ -203,13 +214,71 @@ export async function GET(request: NextRequest) {
       updatedAt: t.updatedAt,
     }));
 
+    // Format projects cleanly with stats and member roles
+    const userGlobalRole = (currentUser.role || "").toUpperCase();
+    const formattedProjects = projects.map((p) => {
+      const total = p.tasks?.length || p._count?.tasks || 0;
+      const done = p.tasks ? p.tasks.filter((t: any) => t.status === "DONE" || t.status === "COMPLETED" || t.status === "CLOSED").length : 0;
+      const inProgress = p.tasks ? p.tasks.filter((t: any) => t.status === "IN_PROGRESS").length : 0;
+      const blocked = p.tasks ? p.tasks.filter((t: any) => t.status === "BLOCKED").length : 0;
+      const progressPercent = total > 0 ? Math.round((done / total) * 100) : 0;
+
+      const myMembership = p.members.find((m: any) => m.user?.id === currentUser.id || m.userId === currentUser.id);
+      const myProjRole = myMembership ? normalizeProjectRole(myMembership.role) : (isSuper ? "PROJECT_MANAGER" : null);
+
+      let canManageMembers = false;
+      if (
+        isSuper ||
+        userGlobalRole === "MANAGER" ||
+        userGlobalRole === "PROJECT_MANAGER" ||
+        userGlobalRole === "TEAM_LEAD" ||
+        p.managerId === currentUser.id ||
+        p.leadId === currentUser.id ||
+        p.teamLeadId === currentUser.id ||
+        myProjRole === "PROJECT_MANAGER" ||
+        myProjRole === "TEAM_LEAD"
+      ) {
+        canManageMembers = true;
+      }
+
+      return {
+        id: p.id,
+        name: p.name,
+        key: p.key,
+        description: p.description,
+        status: p.status,
+        startDate: p.startDate,
+        endDate: p.endDate,
+        lead: p.lead,
+        manager: p.manager,
+        teamLead: p.teamLead,
+        canManageMembers,
+        myProjectRole: myProjRole,
+        members: p.members.map((m: any) => ({
+          ...m.user,
+          globalRole: m.user.role,
+          projectRole: normalizeProjectRole(m.role),
+          joinedAt: m.joinedAt,
+        })),
+        sprints: p.sprints || [],
+        stats: {
+          totalTasks: total,
+          completedTasks: done,
+          inProgressTasks: inProgress,
+          blockedTasks: blocked,
+          progressPercent,
+        },
+        createdAt: p.createdAt,
+      };
+    });
+
     return NextResponse.json({
       success: true,
       data: {
         user: currentUser,
         permissions,
         tasks: formattedTasks,
-        projects,
+        projects: formattedProjects,
         users,
         sprints,
         notifications,
