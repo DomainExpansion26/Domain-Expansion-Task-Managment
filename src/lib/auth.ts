@@ -123,6 +123,7 @@ export async function getCurrentUserFromRequest(request?: NextRequest) {
           department: true,
           avatarUrl: true,
           isActive: true,
+          canCreateProject: true,
           accountStatus: true,
           joiningDate: true,
           ndaAccepted: true,
@@ -146,6 +147,7 @@ export async function getCurrentUserFromRequest(request?: NextRequest) {
     return {
       ...user,
       role: normalizeRole(user.role),
+      canCreateProject: Boolean(user.canCreateProject),
     };
   } catch (err) {
     console.error("getCurrentUserFromRequest error:", err);

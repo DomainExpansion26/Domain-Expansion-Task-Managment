@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { X, Shield, Key, UserCheck, AlertCircle, Building2, Briefcase, Trash2, Eye, EyeOff, Calendar, FileCheck } from "lucide-react";
+import { X, Shield, Key, UserCheck, AlertCircle, Building2, Briefcase, Trash2, Eye, EyeOff, Calendar, FileCheck, FolderPlus } from "lucide-react";
 
 interface MemberManageModalProps {
   isOpen: boolean;
@@ -20,6 +20,7 @@ export function MemberManageModal({
   onMemberUpdated,
   onDeleteMember,
 }: MemberManageModalProps) {
+  const isSuperAdminUser = member?.role === "SUPER_ADMIN";
   const [name, setName] = useState(member?.name || "");
   const [email, setEmail] = useState(member?.email || "");
   const [role, setRole] = useState(member?.role || "MEMBER");
@@ -32,6 +33,9 @@ export function MemberManageModal({
     member?.joiningDate ? new Date(member.joiningDate).toISOString().split("T")[0] : ""
   );
   const [ndaAccepted, setNdaAccepted] = useState<boolean>(member?.ndaAccepted ?? false);
+  const [canCreateProject, setCanCreateProject] = useState<boolean>(
+    member?.role === "SUPER_ADMIN" ? true : Boolean(member?.canCreateProject)
+  );
   const [newPassword, setNewPassword] = useState("");
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -68,6 +72,7 @@ export function MemberManageModal({
           accountStatus,
           joiningDate: joiningDate || null,
           ndaAccepted,
+          canCreateProject: isSuperAdminUser ? true : canCreateProject,
           isActive: accountStatus === "ACTIVE",
         }),
       });
@@ -299,6 +304,42 @@ export function MemberManageModal({
                   <option value="PENDING">Pending Acceptance</option>
                 </select>
               </div>
+            </div>
+
+            {/* Project Creation Permission */}
+            <div className="p-4 rounded-xl bg-orange-50/70 border border-orange-200/90 flex items-center justify-between gap-4">
+              <div className="space-y-0.5">
+                <div className="flex items-center gap-2">
+                  <FolderPlus className="w-4 h-4 text-[#FF6200]" />
+                  <span className="text-xs font-bold text-slate-900">Project Creation Permission</span>
+                  {isSuperAdminUser ? (
+                    <span className="px-2 py-0.5 text-[10px] font-bold bg-purple-100 text-purple-700 rounded-full border border-purple-200">
+                      Super Admin (Default Always)
+                    </span>
+                  ) : canCreateProject ? (
+                    <span className="px-2 py-0.5 text-[10px] font-bold bg-emerald-100 text-emerald-700 rounded-full border border-emerald-200">
+                      Granted Access
+                    </span>
+                  ) : (
+                    <span className="px-2 py-0.5 text-[10px] font-semibold bg-slate-200 text-slate-600 rounded-full">
+                      No Access
+                    </span>
+                  )}
+                </div>
+                <p className="text-[11px] text-slate-600">
+                  Allow this team member to create new projects and configure initial project settings.
+                </p>
+              </div>
+              <label className="relative inline-flex items-center cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={isSuperAdminUser ? true : canCreateProject}
+                  disabled={isSuperAdminUser}
+                  onChange={(e) => setCanCreateProject(e.target.checked)}
+                  className="sr-only peer"
+                />
+                <div className="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#FF6200] peer-disabled:opacity-60 peer-disabled:cursor-not-allowed"></div>
+              </label>
             </div>
 
             <div className="flex justify-end pt-2">

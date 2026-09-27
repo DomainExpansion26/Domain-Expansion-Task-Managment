@@ -66,6 +66,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     }
     if (body.joiningDate !== undefined) updateData.joiningDate = body.joiningDate ? new Date(body.joiningDate) : null;
     if (body.ndaAccepted !== undefined) updateData.ndaAccepted = Boolean(body.ndaAccepted);
+    if (body.canCreateProject !== undefined) updateData.canCreateProject = Boolean(body.canCreateProject);
 
     const updated = await prisma.user.update({
       where: { id },

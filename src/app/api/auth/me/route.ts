@@ -15,7 +15,11 @@ export async function GET(request: NextRequest) {
       return response;
     }
 
-    const permissions = ROLE_PERMISSIONS[user.role as Role] || [];
+    const basePermissions = ROLE_PERMISSIONS[user.role as Role] || [];
+    const permissions = [...basePermissions];
+    if (user.canCreateProject && !permissions.includes("project.create")) {
+      permissions.push("project.create");
+    }
 
     return NextResponse.json({
       success: true,

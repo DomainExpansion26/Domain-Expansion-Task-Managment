@@ -249,6 +249,16 @@ export function isSuperAdmin(roleOrUser?: string | { role?: string } | null): bo
   return normalizeRole(role) === "SUPER_ADMIN";
 }
 
+/**
+ * Checks if a user is permitted to create projects.
+ * Super Admin always has full access; other users must have canCreateProject granted by Super Admin.
+ */
+export function canUserCreateProject(user?: { role?: string; canCreateProject?: boolean } | null): boolean {
+  if (!user) return false;
+  if (isSuperAdmin(user.role)) return true;
+  return Boolean(user.canCreateProject);
+}
+
 export function isHRAdmin(roleOrUser?: string | { role?: string } | null): boolean {
   const role = typeof roleOrUser === "object" ? roleOrUser?.role : roleOrUser;
   const norm = normalizeRole(role);

@@ -17,6 +17,7 @@ export async function GET(request: NextRequest) {
         department: true,
         avatarUrl: true,
         isActive: true,
+        canCreateProject: true,
         accountStatus: true,
         joiningDate: true,
         ndaAccepted: true,
@@ -56,6 +57,7 @@ export async function GET(request: NextRequest) {
       department: m.department || "General",
       avatarUrl: m.avatarUrl,
       isActive: m.isActive,
+      canCreateProject: Boolean(m.canCreateProject),
       accountStatus: m.accountStatus || (m.isActive ? "ACTIVE" : "INACTIVE"),
       joiningDate: m.joiningDate || m.hrProfile?.joiningDate || m.createdAt,
       ndaAccepted: m.ndaAccepted ?? false,
@@ -90,7 +92,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const currentUser = await requireSuperAdmin(request);
-    const { name, email, password, role, jobTitle, department, managerId, teamLeadId, employeeId, dateOfBirth } = await request.json();
+    const { name, email, password, role, jobTitle, department, managerId, teamLeadId, employeeId, dateOfBirth, canCreateProject } = await request.json();
 
     if (!name || !email || !password) {
       return NextResponse.json(
@@ -125,6 +127,7 @@ export async function POST(request: NextRequest) {
         teamLeadId: teamLeadId || null,
         avatarUrl: null,
         isActive: true,
+        canCreateProject: Boolean(canCreateProject),
         hrProfile: {
           create: {
             employeeId: employeeId?.trim() || `EMP-${1000 + userCount + 1}`,

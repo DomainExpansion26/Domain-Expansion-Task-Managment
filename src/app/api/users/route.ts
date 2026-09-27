@@ -25,6 +25,7 @@ export async function GET(request: NextRequest) {
           department: true,
           avatarUrl: true,
           isActive: true,
+          canCreateProject: true,
           createdAt: true,
           managerId: true,
           manager: { select: { id: true, name: true, email: true, role: true } },
@@ -58,6 +59,7 @@ export async function GET(request: NextRequest) {
         department: u.department || "General",
         avatarUrl: u.avatarUrl,
         isActive: u.isActive,
+        canCreateProject: Boolean(u.canCreateProject),
         createdAt: u.createdAt,
         manager: u.manager,
         teamLead: u.teamLead,
@@ -144,6 +146,9 @@ export async function PATCH(request: NextRequest) {
     if (department !== undefined) updateData.department = department.trim();
     if (name !== undefined && name.trim()) updateData.name = name.trim();
     if (avatarUrl !== undefined) updateData.avatarUrl = avatarUrl;
+    if (isSuper && body.canCreateProject !== undefined) {
+      updateData.canCreateProject = Boolean(body.canCreateProject);
+    }
 
     // Reporting Manager rule: member cannot assign themselves; non-superadmins can only set if not yet assigned
     if (managerId !== undefined) {
@@ -219,6 +224,7 @@ export async function PATCH(request: NextRequest) {
         department: true,
         avatarUrl: true,
         isActive: true,
+        canCreateProject: true,
         createdAt: true,
         managerId: true,
         teamLeadId: true,

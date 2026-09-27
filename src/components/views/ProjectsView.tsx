@@ -17,7 +17,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { formatDate, getInitials, getAvatarGradient } from "@/lib/utils";
-import { isSuperAdmin, PROJECT_ROLES, PROJECT_ROLE_LABELS, ProjectRole, normalizeProjectRole } from "@/lib/permissions";
+import { isSuperAdmin, canUserCreateProject, PROJECT_ROLES, PROJECT_ROLE_LABELS, ProjectRole, normalizeProjectRole } from "@/lib/permissions";
 import { ProjectMembersModal } from "@/components/modals/ProjectMembersModal";
 
 interface ProjectsViewProps {
@@ -52,6 +52,7 @@ export function ProjectsView({
   const [selectedAddRole, setSelectedAddRole] = useState<ProjectRole>("DEVELOPER");
 
   const isUserSuperAdmin = isSuperAdmin(currentUser?.role);
+  const canCreate = canUserCreateProject(currentUser);
 
   const handleNameChange = (val: string) => {
     setName(val);
@@ -135,13 +136,13 @@ export function ProjectsView({
             <span>Projects Directory</span>
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            {isUserSuperAdmin
+            {canCreate
               ? "Global organization projects, initiatives, roadmap tracking, and member role assignment."
               : "Projects you are actively assigned to work on."}
           </p>
         </div>
 
-        {isUserSuperAdmin && (
+        {canCreate && (
           <button
             onClick={() => setShowCreateModal(true)}
             className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#FF6200] hover:bg-[#FF8C42] text-white text-xs font-bold transition-all shadow-[0_0_15px_rgba(255,98,0,0.3)]"
@@ -160,15 +161,15 @@ export function ProjectsView({
           </div>
           <div className="space-y-1.5">
             <h3 className="text-base font-bold text-slate-900">
-              {isUserSuperAdmin ? "No Projects Created Yet" : "No Projects Assigned Yet"}
+              {canCreate ? "No Projects Created Yet" : "No Projects Assigned Yet"}
             </h3>
             <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
-              {isUserSuperAdmin
+              {canCreate
                 ? "Get started by creating your organization's first project. Projects allow you to group tasks, plan sprints, and assign team members with specific roles."
                 : "Your administrator will assign you to a project when required. Once assigned, your project workspace and tasks will appear here."}
             </p>
           </div>
-          {isUserSuperAdmin && (
+          {canCreate && (
             <button
               onClick={() => setShowCreateModal(true)}
               className="px-5 py-2.5 rounded-xl bg-[#FF6200] hover:bg-[#FF8C42] text-white text-xs font-bold transition-all shadow-[0_0_15px_rgba(255,98,0,0.3)]"

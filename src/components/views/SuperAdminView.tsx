@@ -32,10 +32,17 @@ import {
   ChevronRight,
   ExternalLink,
   Lock,
+  FolderPlus,
+  FolderKanban,
+  UserPlus,
+  Sparkles,
+  Check,
+  X,
+  ShieldCheck,
 } from "lucide-react";
 import { MemberManageModal } from "@/components/modals/MemberManageModal";
 import { ConfirmActionModal } from "@/components/modals/ConfirmActionModal";
-import { formatDate, formatDateTime } from "@/lib/utils";
+import { formatDate, formatDateTime, getInitials, getAvatarGradient } from "@/lib/utils";
 
 interface SuperAdminViewProps {
   currentUser: any;
@@ -43,7 +50,7 @@ interface SuperAdminViewProps {
 
 export function SuperAdminView({ currentUser }: SuperAdminViewProps) {
   const [activeTab, setActiveTab] = useState<
-    "members" | "nda" | "backups" | "policies" | "hierarchy" | "audit"
+    "members" | "project-creators" | "nda" | "backups" | "policies" | "hierarchy" | "audit"
   >("members");
 
   const [members, setMembers] = useState<any[]>([]);
@@ -57,6 +64,75 @@ export function SuperAdminView({ currentUser }: SuperAdminViewProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState("ALL");
   const [ndaFilter, setNdaFilter] = useState("ALL");
+
+  // Project Creators State
+  const [creatorSearchQuery, setCreatorSearchQuery] = useState("");
+  const [creatorRoleFilter, setCreatorRoleFilter] = useState("ALL");
+  const [creatorStatusFilter, setCreatorStatusFilter] = useState<"ALL" | "AUTHORIZED" | "DELEGATED" | "RESTRICTED" | "SUPER_ADMIN">("ALL");
+  const [isGrantModalOpen, setIsGrantModalOpen] = useState(false);
+  const [grantModalSearch, setGrantModalSearch] = useState("");
+  const [toggleLoadingId, setToggleLoadingId] = useState<string | null>(null);
+  const [creatorSuccessToast, setCreatorSuccessToast] = useState<string | null>(null);
+
+  const handleToggleProjectCreator = async (userId: string, currentStatus: boolean, userName: string) => {
+    const newStatus = !currentStatus;
+    setToggleLoadingId(userId);
+    try {
+      const res = await fetch("/api/admin/project-creators", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId, canCreateProject: newStatus }),
+      });
+      const json = await res.json();
+      if (json.success) {
+        setMembers((prev) =>
+          prev.map((m) => (m.id === userId ? { ...m, canCreateProject: newStatus } : m))
+        );
+        setCreatorSuccessToast(
+          newStatus
+            ? `Granted project creation access to ${userName}.`
+            : `Revoked project creation access for ${userName}.`
+        );
+        setTimeout(() => setCreatorSuccessToast(null), 4000);
+        fetchAuditLogs();
+      } else {
+        alert(json.error?.message || "Failed to update project creation permission");
+      }
+    } catch (err) {
+      console.error("Project creator toggle error:", err);
+      alert("Network error updating project creator permission");
+    } finally {
+      setToggleLoadingId(null);
+    }
+  };
+
+  const handleGrantProjectCreator = async (userId: string, userName: string) => {
+    setToggleLoadingId(userId);
+    try {
+      const res = await fetch("/api/admin/project-creators", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId, canCreateProject: true }),
+      });
+      const json = await res.json();
+      if (json.success) {
+        setMembers((prev) =>
+          prev.map((m) => (m.id === userId ? { ...m, canCreateProject: true } : m))
+        );
+        setIsGrantModalOpen(false);
+        setCreatorSuccessToast(`Successfully authorized ${userName} to create projects!`);
+        setTimeout(() => setCreatorSuccessToast(null), 4000);
+        fetchAuditLogs();
+      } else {
+        alert(json.error?.message || "Failed to grant project creation permission");
+      }
+    } catch (err) {
+      console.error("Grant error:", err);
+      alert("Network error granting permission");
+    } finally {
+      setToggleLoadingId(null);
+    }
+  };
 
   // Modals & Drawers
   const [selectedMember, setSelectedMember] = useState<any | null>(null);
@@ -453,6 +529,20 @@ export function SuperAdminView({ currentUser }: SuperAdminViewProps) {
         </button>
 
         <button
+          onClick={() => setActiveTab("project-creators")}
+          className={`px-3.5 py-2 rounded-xl font-bold transition-all flex items-center gap-2 cursor-pointer ${
+            activeTab === "project-creators"
+              ? "bg-orange-50 text-[#FF6200] border border-orange-200 shadow-sm"
+              : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+          }`}
+        >
+          <FolderPlus className="w-4 h-4" />
+          <span>
+            Project Creators ({members.filter((m) => m.role === "SUPER_ADMIN" || m.canCreateProject).length})
+          </span>
+        </button>
+
+        <button
           onClick={() => setActiveTab("nda")}
           className={`px-3.5 py-2 rounded-xl font-bold transition-all flex items-center gap-2 cursor-pointer ${
             activeTab === "nda"
@@ -620,9 +710,19 @@ export function SuperAdminView({ currentUser }: SuperAdminViewProps) {
                         {/* Designation & Role */}
                         <td className="py-3 px-4">
                           <div className="font-medium text-slate-800">{m.jobTitle || "Team Member"}</div>
-                          <span className="text-[10px] text-orange-600 font-mono font-bold">
-                            {m.role?.replace("_", " ")}
-                          </span>
+                          <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
+                            <span className="text-[10px] text-orange-600 font-mono font-bold">
+                              {m.role?.replace("_", " ")}
+                            </span>
+                            {(m.role === "SUPER_ADMIN" || m.canCreateProject) && (
+                              <span
+                                className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-orange-100 text-[#FF6200] border border-orange-200"
+                                title="Authorized to create projects"
+                              >
+                                Project Creator
+                              </span>
+                            )}
+                          </div>
                         </td>
 
                         {/* Reporting Manager */}
@@ -716,6 +816,370 @@ export function SuperAdminView({ currentUser }: SuperAdminViewProps) {
                 </table>
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================
+          TAB: PROJECT CREATION PERMISSIONS (SUPER ADMIN CONTROL)
+          Super admin can manage who is allowed to create projects
+      ======================================================== */}
+      {activeTab === "project-creators" && (
+        <div className="space-y-6 animate-fade-in">
+          {/* Notification Toast if action executed */}
+          {creatorSuccessToast && (
+            <div className="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center justify-between shadow-sm animate-fade-in">
+              <div className="flex items-center gap-2.5">
+                <div className="w-6 h-6 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600">
+                  <Check className="w-3.5 h-3.5" />
+                </div>
+                <span>{creatorSuccessToast}</span>
+              </div>
+              <button
+                onClick={() => setCreatorSuccessToast(null)}
+                className="text-emerald-500 hover:text-emerald-800 p-1"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          )}
+
+          {/* Top Banner / Explanation Card */}
+          <div className="p-6 rounded-3xl bg-gradient-to-r from-orange-500/10 via-amber-500/5 to-transparent border border-orange-200/80 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="space-y-1.5 max-w-2xl">
+              <div className="flex items-center gap-2">
+                <div className="p-2 rounded-xl bg-[#FF6200] text-white shadow-md shadow-[#FF6200]/20">
+                  <FolderPlus className="w-5 h-5" />
+                </div>
+                <div>
+                  <h2 className="text-base font-black text-slate-900 tracking-tight">
+                    Project Creation Permissions Control
+                  </h2>
+                  <p className="text-xs text-slate-600">
+                    Control which organization members can create new projects, define project roadmaps, and configure team workspace memberships.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => {
+                  setGrantModalSearch("");
+                  setIsGrantModalOpen(true);
+                }}
+                className="px-4 py-2.5 rounded-xl bg-[#FF6200] hover:bg-[#e05600] text-white text-xs font-bold transition-all shadow-md shadow-[#FF6200]/25 flex items-center gap-2 cursor-pointer"
+              >
+                <UserPlus className="w-4 h-4" />
+                <span>+ Grant Creator Access</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Metrics Summary Badges */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {/* 1. Total Authorized Creators */}
+            <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-slate-500">Authorized Creators</span>
+                <span className="p-1.5 rounded-lg bg-orange-50 text-[#FF6200]">
+                  <FolderKanban className="w-4 h-4" />
+                </span>
+              </div>
+              <div className="text-2xl font-black text-slate-900">
+                {members.filter((m) => m.role === "SUPER_ADMIN" || m.canCreateProject).length}
+              </div>
+              <p className="text-[11px] text-slate-400">Total users with project creation rights</p>
+            </div>
+
+            {/* 2. Super Admins (Default) */}
+            <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-slate-500">Super Admins</span>
+                <span className="p-1.5 rounded-lg bg-purple-50 text-purple-600">
+                  <ShieldCheck className="w-4 h-4" />
+                </span>
+              </div>
+              <div className="text-2xl font-black text-purple-700">
+                {members.filter((m) => m.role === "SUPER_ADMIN").length}
+              </div>
+              <p className="text-[11px] text-slate-400">Permanent authority (unrestricted)</p>
+            </div>
+
+            {/* 3. Delegated Creators */}
+            <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-slate-500">Delegated Creators</span>
+                <span className="p-1.5 rounded-lg bg-emerald-50 text-emerald-600">
+                  <Sparkles className="w-4 h-4" />
+                </span>
+              </div>
+              <div className="text-2xl font-black text-emerald-600">
+                {members.filter((m) => m.role !== "SUPER_ADMIN" && m.canCreateProject).length}
+              </div>
+              <p className="text-[11px] text-slate-400">Granted by Super Admin</p>
+            </div>
+
+            {/* 4. Restricted Members */}
+            <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-slate-500">Restricted Users</span>
+                <span className="p-1.5 rounded-lg bg-slate-100 text-slate-500">
+                  <Lock className="w-4 h-4" />
+                </span>
+              </div>
+              <div className="text-2xl font-black text-slate-700">
+                {members.filter((m) => m.role !== "SUPER_ADMIN" && !m.canCreateProject).length}
+              </div>
+              <p className="text-[11px] text-slate-400">No project creation authority</p>
+            </div>
+          </div>
+
+          {/* Filters Bar */}
+          <div className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-sm flex flex-col md:flex-row items-center justify-between gap-3">
+            <div className="relative w-full md:w-80">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                placeholder="Search by name, email, department..."
+                value={creatorSearchQuery}
+                onChange={(e) => setCreatorSearchQuery(e.target.value)}
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#FF6200]"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
+              <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                <Filter className="w-3.5 h-3.5" />
+                <span>Status:</span>
+              </div>
+              <select
+                value={creatorStatusFilter}
+                onChange={(e: any) => setCreatorStatusFilter(e.target.value)}
+                className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs text-slate-800 font-medium focus:bg-white focus:outline-none focus:border-[#FF6200]"
+              >
+                <option value="ALL">All Users ({members.length})</option>
+                <option value="AUTHORIZED">Authorized Creators Only</option>
+                <option value="DELEGATED">Delegated Creators (Granted)</option>
+                <option value="SUPER_ADMIN">Super Admins Only</option>
+                <option value="RESTRICTED">Restricted (No Access)</option>
+              </select>
+
+              <div className="flex items-center gap-1.5 text-xs text-slate-500 ml-2">
+                <span>Role:</span>
+              </div>
+              <select
+                value={creatorRoleFilter}
+                onChange={(e) => setCreatorRoleFilter(e.target.value)}
+                className="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs text-slate-800 font-medium focus:bg-white focus:outline-none focus:border-[#FF6200]"
+              >
+                <option value="ALL">All Roles</option>
+                <option value="SUPER_ADMIN">Super Admin</option>
+                <option value="HR_ADMIN">HR Admin</option>
+                <option value="MANAGER">Manager</option>
+                <option value="TEAM_LEAD">Team Lead</option>
+                <option value="MEMBER">Member</option>
+                <option value="QA">QA Engineer</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Creators List Table */}
+          <div className="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden">
+            {loading ? (
+              <div className="py-16 text-center text-xs text-slate-500">Loading creators directory...</div>
+            ) : (() => {
+              const filtered = members.filter((m) => {
+                const matchQuery =
+                  m.name.toLowerCase().includes(creatorSearchQuery.toLowerCase()) ||
+                  m.email.toLowerCase().includes(creatorSearchQuery.toLowerCase()) ||
+                  m.department?.toLowerCase().includes(creatorSearchQuery.toLowerCase()) ||
+                  m.jobTitle?.toLowerCase().includes(creatorSearchQuery.toLowerCase());
+                const matchRole = creatorRoleFilter === "ALL" || m.role === creatorRoleFilter;
+                const isSuper = m.role === "SUPER_ADMIN";
+                const canCreate = isSuper || Boolean(m.canCreateProject);
+
+                let matchStatus = true;
+                if (creatorStatusFilter === "AUTHORIZED") matchStatus = canCreate;
+                else if (creatorStatusFilter === "DELEGATED") matchStatus = !isSuper && Boolean(m.canCreateProject);
+                else if (creatorStatusFilter === "SUPER_ADMIN") matchStatus = isSuper;
+                else if (creatorStatusFilter === "RESTRICTED") matchStatus = !canCreate;
+
+                return matchQuery && matchRole && matchStatus;
+              });
+
+              if (filtered.length === 0) {
+                return (
+                  <div className="py-16 text-center space-y-3">
+                    <div className="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400 mx-auto">
+                      <FolderPlus className="w-6 h-6" />
+                    </div>
+                    <p className="text-xs font-semibold text-slate-700">No members match the selected criteria</p>
+                    <p className="text-[11px] text-slate-400">Try adjusting your search query or filter options</p>
+                  </div>
+                );
+              }
+
+              return (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs border-collapse">
+                    <thead>
+                      <tr className="border-b border-slate-200 bg-slate-50/80 text-slate-500 uppercase tracking-wider font-bold text-[10px]">
+                        <th className="py-3 px-4">Member Identity</th>
+                        <th className="py-3 px-4">Department & Designation</th>
+                        <th className="py-3 px-4">Company Role</th>
+                        <th className="py-3 px-4">Project Creation Status</th>
+                        <th className="py-3 px-4 text-center">Can Create?</th>
+                        <th className="py-3 px-4 text-right">Super Admin Action</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 text-slate-700">
+                      {filtered.map((m) => {
+                        const isSuper = m.role === "SUPER_ADMIN";
+                        const canCreate = isSuper || Boolean(m.canCreateProject);
+                        const isSelf = m.id === currentUser?.id;
+                        const isPending = toggleLoadingId === m.id;
+
+                        return (
+                          <tr key={m.id} className="hover:bg-slate-50/80 transition-colors">
+                            {/* Member Identity */}
+                            <td className="py-3.5 px-4">
+                              <div className="flex items-center gap-3">
+                                {m.avatarUrl ? (
+                                  <img
+                                    src={m.avatarUrl}
+                                    alt={m.name}
+                                    className="w-9 h-9 rounded-full border border-slate-200 object-cover flex-shrink-0"
+                                  />
+                                ) : (
+                                  <div
+                                    className={`w-9 h-9 rounded-full bg-gradient-to-tr ${getAvatarGradient(
+                                      m.name
+                                    )} text-white font-bold text-xs flex items-center justify-center border border-white/20 shadow-xs flex-shrink-0`}
+                                  >
+                                    {getInitials(m.name)}
+                                  </div>
+                                )}
+                                <div>
+                                  <div className="font-bold text-slate-900 flex items-center gap-1.5">
+                                    <span>{m.name}</span>
+                                    {isSelf && (
+                                      <span className="text-[9px] px-1.5 py-0.2 rounded bg-orange-100 text-[#FF6200] font-mono font-bold">
+                                        You
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="text-[11px] text-slate-400 font-mono">{m.email}</div>
+                                </div>
+                              </div>
+                            </td>
+
+                            {/* Department & Designation */}
+                            <td className="py-3.5 px-4">
+                              <div className="font-medium text-slate-900">{m.jobTitle || "Employee"}</div>
+                              <div className="text-[11px] text-slate-400">{m.department || "General"}</div>
+                            </td>
+
+                            {/* Company Role */}
+                            <td className="py-3.5 px-4">
+                              <span
+                                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                                  m.role === "SUPER_ADMIN"
+                                    ? "bg-purple-100 text-purple-700 border border-purple-200"
+                                    : m.role === "MANAGER"
+                                    ? "bg-blue-100 text-blue-700 border border-blue-200"
+                                    : m.role === "TEAM_LEAD"
+                                    ? "bg-amber-100 text-amber-700 border border-amber-200"
+                                    : m.role === "QA"
+                                    ? "bg-emerald-100 text-emerald-700 border border-emerald-200"
+                                    : "bg-slate-100 text-slate-700 border border-slate-200"
+                                }`}
+                              >
+                                {m.role}
+                              </span>
+                            </td>
+
+                            {/* Project Creation Status */}
+                            <td className="py-3.5 px-4">
+                              {isSuper ? (
+                                <div className="space-y-0.5">
+                                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
+                                    <ShieldCheck className="w-3 h-3 text-purple-600" />
+                                    <span>Super Admin (Default Authority)</span>
+                                  </span>
+                                  <div className="text-[10px] text-slate-400 pl-1">Permanent access</div>
+                                </div>
+                              ) : canCreate ? (
+                                <div className="space-y-0.5">
+                                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                    <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                                    <span>Authorized Creator</span>
+                                  </span>
+                                  <div className="text-[10px] text-emerald-600/80 pl-1 font-medium">
+                                    Granted by Super Admin
+                                  </div>
+                                </div>
+                              ) : (
+                                <div className="space-y-0.5">
+                                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                                    <Lock className="w-3 h-3 text-slate-400" />
+                                    <span>Restricted</span>
+                                  </span>
+                                  <div className="text-[10px] text-slate-400 pl-1">Cannot create projects</div>
+                                </div>
+                              )}
+                            </td>
+
+                            {/* Toggle / Switch Column */}
+                            <td className="py-3.5 px-4 text-center">
+                              {isSuper ? (
+                                <span className="text-[11px] font-mono text-purple-600 font-bold">Always ON</span>
+                              ) : (
+                                <label className="relative inline-flex items-center cursor-pointer">
+                                  <input
+                                    type="checkbox"
+                                    checked={Boolean(m.canCreateProject)}
+                                    disabled={isPending}
+                                    onChange={() => handleToggleProjectCreator(m.id, Boolean(m.canCreateProject), m.name)}
+                                    className="sr-only peer"
+                                  />
+                                  <div className="w-10 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[#FF6200] disabled:opacity-50"></div>
+                                </label>
+                              )}
+                            </td>
+
+                            {/* Action Button */}
+                            <td className="py-3.5 px-4 text-right">
+                              {isSuper ? (
+                                <span className="text-[11px] text-slate-400 italic">Protected</span>
+                              ) : (
+                                <button
+                                  onClick={() => handleToggleProjectCreator(m.id, Boolean(m.canCreateProject), m.name)}
+                                  disabled={isPending}
+                                  className={`px-3 py-1.5 rounded-xl font-bold text-xs transition-all cursor-pointer shadow-xs disabled:opacity-50 ${
+                                    m.canCreateProject
+                                      ? "bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200"
+                                      : "bg-orange-50 hover:bg-orange-100 text-[#FF6200] border border-orange-200"
+                                  }`}
+                                >
+                                  {isPending ? (
+                                    "Updating..."
+                                  ) : m.canCreateProject ? (
+                                    "Revoke Access"
+                                  ) : (
+                                    "+ Grant Access"
+                                  )}
+                                </button>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              );
+            })()}
           </div>
         </div>
       )}
@@ -1718,6 +2182,128 @@ export function SuperAdminView({ currentUser }: SuperAdminViewProps) {
           onConfirm={handleRestoreBackup}
           onClose={() => setRestoreConfirm(null)}
         />
+      )}
+
+      {/* Quick Grant Project Creator Modal */}
+      {isGrantModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in text-slate-800">
+          <div className="relative w-full max-w-lg bg-white border border-slate-200 rounded-2xl shadow-2xl flex flex-col max-h-[85vh] overflow-hidden">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 rounded-xl bg-orange-100 text-[#FF6200] border border-orange-200">
+                  <FolderPlus className="w-5 h-5" />
+                </div>
+                <div>
+                  <h2 className="text-sm font-bold text-slate-900">Grant Project Creation Access</h2>
+                  <p className="text-[11px] text-slate-500">
+                    Authorize an organization member to create projects
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setIsGrantModalOpen(false)}
+                className="p-1.5 rounded-lg hover:bg-slate-200 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Modal Search */}
+            <div className="p-4 border-b border-slate-100 bg-slate-50/50">
+              <div className="relative">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder="Search member by name, email, department..."
+                  value={grantModalSearch}
+                  onChange={(e) => setGrantModalSearch(e.target.value)}
+                  className="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-[#FF6200]"
+                  autoFocus
+                />
+              </div>
+            </div>
+
+            {/* Candidate Members List */}
+            <div className="flex-1 overflow-y-auto p-4 space-y-2">
+              {(() => {
+                const candidates = members.filter((m) => {
+                  const notSuper = m.role !== "SUPER_ADMIN";
+                  const notGranted = !m.canCreateProject;
+                  const match =
+                    m.name.toLowerCase().includes(grantModalSearch.toLowerCase()) ||
+                    m.email.toLowerCase().includes(grantModalSearch.toLowerCase()) ||
+                    (m.department && m.department.toLowerCase().includes(grantModalSearch.toLowerCase()));
+                  return notSuper && notGranted && match;
+                });
+
+                if (candidates.length === 0) {
+                  return (
+                    <div className="py-12 text-center text-xs text-slate-500 space-y-1">
+                      <p className="font-semibold text-slate-700">No restricted members found</p>
+                      <p className="text-[11px] text-slate-400">
+                        All members currently have project creation access or match search query.
+                      </p>
+                    </div>
+                  );
+                }
+
+                return candidates.map((candidate) => (
+                  <div
+                    key={candidate.id}
+                    className="p-3 rounded-xl border border-slate-200 hover:border-orange-300 hover:bg-orange-50/40 transition-all flex items-center justify-between gap-3"
+                  >
+                    <div className="flex items-center gap-3">
+                      {candidate.avatarUrl ? (
+                        <img
+                          src={candidate.avatarUrl}
+                          alt={candidate.name}
+                          className="w-9 h-9 rounded-full object-cover border border-slate-200"
+                        />
+                      ) : (
+                        <div
+                          className={`w-9 h-9 rounded-full bg-gradient-to-tr ${getAvatarGradient(
+                            candidate.name
+                          )} text-white font-bold text-xs flex items-center justify-center`}
+                        >
+                          {getInitials(candidate.name)}
+                        </div>
+                      )}
+                      <div>
+                        <div className="font-bold text-slate-900 text-xs">{candidate.name}</div>
+                        <div className="text-[11px] text-slate-400 font-mono">{candidate.email}</div>
+                        <div className="flex items-center gap-2 mt-0.5">
+                          <span className="text-[10px] px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 font-medium">
+                            {candidate.role}
+                          </span>
+                          <span className="text-[10px] text-slate-400">{candidate.department || "General"}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <button
+                      onClick={() => handleGrantProjectCreator(candidate.id, candidate.name)}
+                      disabled={toggleLoadingId === candidate.id}
+                      className="px-3 py-1.5 rounded-xl bg-[#FF6200] hover:bg-[#e05600] text-white text-xs font-bold transition-all shadow-xs cursor-pointer flex-shrink-0 disabled:opacity-50"
+                    >
+                      {toggleLoadingId === candidate.id ? "Granting..." : "Grant Access"}
+                    </button>
+                  </div>
+                ));
+              })()}
+            </div>
+
+            {/* Modal Footer */}
+            <div className="p-4 border-t border-slate-200 bg-slate-50 flex justify-end">
+              <button
+                onClick={() => setIsGrantModalOpen(false)}
+                className="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

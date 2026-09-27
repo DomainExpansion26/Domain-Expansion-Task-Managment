@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma, withDbRetry } from "@/lib/prisma";
 import { getCurrentUserFromRequest } from "@/lib/auth";
-import { hasPermission, isSuperAdmin, normalizeProjectRole, ProjectRole } from "@/lib/permissions";
+import { hasPermission, isSuperAdmin, canUserCreateProject, normalizeProjectRole, ProjectRole } from "@/lib/permissions";
 
 export async function GET(request: NextRequest) {
   try {
@@ -126,9 +126,9 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const currentUser = await getCurrentUserFromRequest(request);
-    if (!currentUser || !hasPermission(currentUser.role, "project.create")) {
+    if (!currentUser || !canUserCreateProject(currentUser)) {
       return NextResponse.json(
-        { success: false, error: { code: "FORBIDDEN", message: "You lack permission to create projects" } },
+        { success: false, error: { code: "FORBIDDEN", message: "You lack permission to create projects. Contact Super Admin to request project creation rights." } },
         { status: 403 }
       );
     }

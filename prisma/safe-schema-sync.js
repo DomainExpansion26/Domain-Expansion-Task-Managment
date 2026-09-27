@@ -14,6 +14,10 @@ const prisma = new PrismaClient({
 async function main() {
 
   await prisma.$executeRawUnsafe(`
+    ALTER TABLE "User" ADD COLUMN IF NOT EXISTS "canCreateProject" BOOLEAN NOT NULL DEFAULT false;
+  `);
+
+  await prisma.$executeRawUnsafe(`
     ALTER TABLE "Task" ADD COLUMN IF NOT EXISTS "accountableId" TEXT;
   `);
 
