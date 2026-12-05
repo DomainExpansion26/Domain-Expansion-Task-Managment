@@ -43,17 +43,13 @@ export async function GET(request: NextRequest) {
     }
 
     const whereClause: any = {};
-    const andConditions: any[] = [];
-
     if (departmentFilter) {
-      andConditions.push({
-        OR: [
-          { department: departmentFilter },
-          { department: "ALL" },
-          { department: "GENERAL" },
-          { visibility: "COMPANY_WIDE" },
-        ],
-      });
+      whereClause.OR = [
+        { department: departmentFilter },
+        { department: "ALL" },
+        { department: "GENERAL" },
+        { visibility: "COMPANY_WIDE" },
+      ];
     }
     if (categoryParam && categoryParam !== "ALL_CATEGORIES") {
       whereClause.category = { equals: categoryParam, mode: "insensitive" };
@@ -74,19 +70,13 @@ export async function GET(request: NextRequest) {
     }
 
     if (searchParam && searchParam.trim()) {
-      andConditions.push({
-        OR: [
-          { title: { contains: searchParam.trim(), mode: "insensitive" } },
-          { description: { contains: searchParam.trim(), mode: "insensitive" } },
-          { fileName: { contains: searchParam.trim(), mode: "insensitive" } },
-          { phaseName: { contains: searchParam.trim(), mode: "insensitive" } },
-          { category: { contains: searchParam.trim(), mode: "insensitive" } },
-        ],
-      });
-    }
-
-    if (andConditions.length > 0) {
-      whereClause.AND = andConditions;
+      whereClause.OR = [
+        { title: { contains: searchParam.trim(), mode: "insensitive" } },
+        { description: { contains: searchParam.trim(), mode: "insensitive" } },
+        { fileName: { contains: searchParam.trim(), mode: "insensitive" } },
+        { phaseName: { contains: searchParam.trim(), mode: "insensitive" } },
+        { category: { contains: searchParam.trim(), mode: "insensitive" } },
+      ];
     }
 
     const docs = await prisma.organizationDocument.findMany({

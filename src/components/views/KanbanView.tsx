@@ -176,65 +176,65 @@ export function KanbanView({
   return (
     <div className="flex flex-col h-[calc(100vh-6.5rem)] space-y-3 animate-fade-in" onClick={() => setActiveMenuKey(null)}>
       {/* Top Metrics Summary Banner */}
-      <div className="grid grid-cols-2 sm:grid-cols-6 gap-2.5 p-3 rounded-2xl bg-white border border-slate-200 text-xs shadow-xs">
-        <div className="flex items-center gap-2 px-2 border-r border-slate-200">
+      <div className="grid grid-cols-2 sm:grid-cols-6 gap-2.5 p-3 rounded-2xl bg-[#141414] border border-[#2E2E2E] text-xs">
+        <div className="flex items-center gap-2 px-2 border-r border-[#2E2E2E]">
           <LayoutGrid className="w-3.5 h-3.5 text-[#FF6200]" />
           <div>
-            <span className="text-[10px] text-slate-500 uppercase block">Total</span>
-            <span className="font-bold text-slate-900 font-mono">{totalCards} issues</span>
+            <span className="text-[10px] text-[#888898] uppercase block">Total</span>
+            <span className="font-bold text-white font-mono">{totalCards} issues</span>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 px-2 border-r border-slate-200">
+        <div className="flex items-center gap-2 px-2 border-r border-[#2E2E2E]">
           <div className="w-2 h-2 rounded-full bg-blue-500" />
           <div>
-            <span className="text-[10px] text-slate-500 uppercase block">In Progress</span>
-            <span className="font-bold text-blue-600 font-mono">{inProgressCount}</span>
+            <span className="text-[10px] text-[#888898] uppercase block">In Progress</span>
+            <span className="font-bold text-blue-400 font-mono">{inProgressCount}</span>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 px-2 border-r border-slate-200">
+        <div className="flex items-center gap-2 px-2 border-r border-[#2E2E2E]">
           <div className="w-2 h-2 rounded-full bg-purple-500" />
           <div>
-            <span className="text-[10px] text-slate-500 uppercase block">In Review</span>
-            <span className="font-bold text-purple-600 font-mono">{inReviewCount}</span>
+            <span className="text-[10px] text-[#888898] uppercase block">In Review</span>
+            <span className="font-bold text-purple-400 font-mono">{inReviewCount}</span>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 px-2 border-r border-slate-200">
+        <div className="flex items-center gap-2 px-2 border-r border-[#2E2E2E]">
           <Flame className="w-3.5 h-3.5 text-rose-500" />
           <div>
-            <span className="text-[10px] text-slate-500 uppercase block">Blocked</span>
-            <span className="font-bold text-rose-600 font-mono">{blockedCount}</span>
+            <span className="text-[10px] text-[#888898] uppercase block">Blocked</span>
+            <span className="font-bold text-rose-400 font-mono">{blockedCount}</span>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 px-2 border-r border-slate-200">
+        <div className="flex items-center gap-2 px-2 border-r border-[#2E2E2E]">
           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
           <div>
-            <span className="text-[10px] text-slate-500 uppercase block">Done</span>
-            <span className="font-bold text-emerald-600 font-mono">{doneCount}</span>
+            <span className="text-[10px] text-[#888898] uppercase block">Done</span>
+            <span className="font-bold text-emerald-400 font-mono">{doneCount}</span>
           </div>
         </div>
 
         <div className="flex items-center gap-2 px-2">
-          <Clock className="w-3.5 h-3.5 text-[#FF6200]" />
+          <Clock className="w-3.5 h-3.5 text-[#FF8C42]" />
           <div>
-            <span className="text-[10px] text-slate-500 uppercase block">Time Logged</span>
-            <span className="font-bold text-[#FF6200] font-mono">{totalHoursLogged}h / {totalHoursEstimated}h</span>
+            <span className="text-[10px] text-[#888898] uppercase block">Time Logged</span>
+            <span className="font-bold text-[#FF8C42] font-mono">{totalHoursLogged}h / {totalHoursEstimated}h</span>
           </div>
         </div>
       </div>
 
       {/* Kanban Filters & Actions Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-2xl bg-white border border-slate-200 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-2xl bg-[#141414] border border-[#2E2E2E]">
         <div className="flex flex-wrap items-center gap-2">
           {/* Project Selector */}
           <div className="flex items-center gap-1.5">
             <select
               value={selectedProjectId}
               onChange={(e) => setSelectedProjectId(e.target.value)}
-              className="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-[#FF6200]"
+              className="bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#FF6200]"
             >
               <option value="ALL">All Projects</option>
               {projects.map((p) => (
@@ -251,10 +251,10 @@ export function KanbanView({
                 <button
                   type="button"
                   onClick={() => setSelectedProjectForMembers(currentProj)}
-                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-[#FF6200] text-slate-700 hover:text-white text-xs font-semibold border border-slate-200 transition-all cursor-pointer shadow-xs"
+                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#252525] hover:bg-[#FF6200] text-[#E0E0E0] hover:text-white text-xs font-semibold border border-[#2E2E2E] transition-all cursor-pointer shadow-sm hover:shadow-[0_0_10px_rgba(255,98,0,0.3)]"
                   title="View and manage project team members"
                 >
-                  <Users className="w-3.5 h-3.5 text-[#FF6200]" />
+                  <Users className="w-3.5 h-3.5 text-[#FF8C42]" />
                   <span>Members ({currentProj.members?.length || 0})</span>
                 </button>
               );
@@ -264,10 +264,10 @@ export function KanbanView({
           {/* Only My Tasks Toggle */}
           <button
             onClick={() => setOnlyMyTasks(!onlyMyTasks)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer ${
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
               onlyMyTasks
-                ? "bg-[#FF6200]/15 text-[#FF6200] border-[#FF6200]/40"
-                : "bg-slate-50 text-slate-600 border-slate-200 hover:text-slate-900 hover:bg-slate-100"
+                ? "bg-[#FF6200]/20 text-[#FF8C42] border-[#FF6200]/50 shadow-[0_0_10px_rgba(255,98,0,0.2)]"
+                : "bg-[#1A1A1A] text-[#888898] border-[#2E2E2E] hover:text-white"
             }`}
           >
             Only My Tasks
@@ -277,7 +277,7 @@ export function KanbanView({
           <select
             value={priorityFilter}
             onChange={(e) => setPriorityFilter(e.target.value)}
-            className="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-[#FF6200]"
+            className="bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#FF6200]"
           >
             <option value="ALL">All Priorities</option>
             <option value="CRITICAL">🔴 Critical</option>
@@ -290,7 +290,7 @@ export function KanbanView({
           <select
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value)}
-            className="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-[#FF6200]"
+            className="bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#FF6200]"
           >
             <option value="ALL">All Types</option>
             <option value="TASK">📌 Tasks</option>
@@ -304,7 +304,7 @@ export function KanbanView({
           <select
             value={dueFilter}
             onChange={(e) => setDueFilter(e.target.value)}
-            className="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 focus:outline-none focus:border-[#FF6200]"
+            className="bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#FF6200]"
           >
             <option value="ALL">All Due Dates</option>
             <option value="OVERDUE">⚠️ Overdue</option>
@@ -315,10 +315,10 @@ export function KanbanView({
           {/* Workload Toggle Button */}
           <button
             onClick={() => setShowWorkload(!showWorkload)}
-            className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border flex items-center gap-1.5 transition-all cursor-pointer ${
+            className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border flex items-center gap-1.5 transition-all ${
               showWorkload
-                ? "bg-purple-50 text-purple-700 border-purple-200"
-                : "bg-slate-50 text-slate-600 border-slate-200 hover:text-slate-900 hover:bg-slate-100"
+                ? "bg-purple-500/20 text-purple-300 border-purple-500/40"
+                : "bg-[#1A1A1A] text-[#888898] border-[#2E2E2E] hover:text-white"
             }`}
           >
             <Users className="w-3.5 h-3.5" />
@@ -328,19 +328,19 @@ export function KanbanView({
 
         <div className="flex items-center gap-2">
           {/* Density Switcher */}
-          <div className="flex items-center bg-slate-100 border border-slate-200 rounded-lg p-0.5 text-xs">
+          <div className="flex items-center bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg p-0.5 text-xs">
             <button
               onClick={() => setCardDensity("detailed")}
-              className={`px-2 py-1 rounded text-[11px] font-semibold transition-all cursor-pointer ${
-                cardDensity === "detailed" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-900"
+              className={`px-2 py-1 rounded text-[11px] font-semibold transition-all ${
+                cardDensity === "detailed" ? "bg-[#252525] text-white" : "text-[#888898] hover:text-white"
               }`}
             >
               Detailed
             </button>
             <button
               onClick={() => setCardDensity("compact")}
-              className={`px-2 py-1 rounded text-[11px] font-semibold transition-all cursor-pointer ${
-                cardDensity === "compact" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-900"
+              className={`px-2 py-1 rounded text-[11px] font-semibold transition-all ${
+                cardDensity === "compact" ? "bg-[#252525] text-white" : "text-[#888898] hover:text-white"
               }`}
             >
               Compact
@@ -349,19 +349,19 @@ export function KanbanView({
 
           {/* Search Box */}
           <div className="relative">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-[#888898] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Search cards..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="bg-white border border-slate-200 rounded-lg pl-8 pr-3 py-1.5 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#FF6200]/60 w-36 sm:w-44"
+              className="bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg pl-8 pr-3 py-1.5 text-xs text-white placeholder-[#888898] focus:outline-none focus:border-[#FF6200]/60 w-36 sm:w-44"
             />
           </div>
 
           <button
             onClick={() => onOpenCreateTask("TODO")}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FF6200] hover:bg-[#e05600] text-white text-xs font-bold transition-colors shadow-sm cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FF6200] hover:bg-[#FF8C42] text-white text-xs font-bold transition-colors shadow-[0_0_10px_rgba(255,98,0,0.2)]"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Add Task</span>
@@ -369,8 +369,8 @@ export function KanbanView({
         </div>
 
         {/* Department Quick Filter Tabs */}
-        <div className="w-full pt-2 border-t border-slate-200 flex items-center gap-1.5 overflow-x-auto pb-0.5">
-          <span className="text-[10px] font-mono uppercase text-slate-500 flex-shrink-0 mr-1 flex items-center gap-1">
+        <div className="w-full pt-2 border-t border-[#2E2E2E]/60 flex items-center gap-1.5 overflow-x-auto pb-0.5">
+          <span className="text-[10px] font-mono uppercase text-[#888898] flex-shrink-0 mr-1 flex items-center gap-1">
             <Building className="w-3 h-3 text-[#FF6200]" />
             <span>Dept:</span>
           </span>
@@ -387,8 +387,8 @@ export function KanbanView({
               onClick={() => setSelectedDepartment(d.id)}
               className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all flex-shrink-0 cursor-pointer ${
                 selectedDepartment === d.id
-                  ? "bg-[#FF6200] text-white shadow-sm font-bold"
-                  : "bg-slate-50 text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-slate-200"
+                  ? "bg-[#FF6200] text-white shadow-md shadow-[#FF6200]/20 font-bold"
+                  : "bg-[#1A1A1A] text-[#888898] hover:text-white border border-[#2E2E2E]"
               }`}
             >
               {d.label}
@@ -399,34 +399,34 @@ export function KanbanView({
 
       {/* Team Workload Widget (Optional Dropdown/Drawer) */}
       {showWorkload && (
-        <div className="p-3.5 rounded-2xl bg-white border border-purple-200 text-xs space-y-2 animate-fade-in">
-          <div className="flex items-center justify-between text-purple-700 font-bold">
+        <div className="p-3.5 rounded-2xl bg-[#141414] border border-purple-500/30 text-xs space-y-2 animate-fade-in">
+          <div className="flex items-center justify-between text-purple-300 font-bold">
             <span className="flex items-center gap-1.5">
               <Users className="w-3.5 h-3.5" />
               <span>Team Workload Distribution</span>
             </span>
-            <span className="text-[10px] text-slate-500 font-normal">{memberWorkloads.length} active assignees</span>
+            <span className="text-[10px] text-[#888898] font-normal">{memberWorkloads.length} active assignees</span>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2 pt-1">
             {memberWorkloads.map((mw) => (
-              <div key={mw.name} className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-2">
+              <div key={mw.name} className="p-2.5 rounded-xl bg-[#1A1A1A] border border-[#2E2E2E] flex items-center gap-2">
                 {mw.avatarUrl ? (
                   <img
                     src={mw.avatarUrl}
                     alt={mw.name}
-                    className="w-6 h-6 rounded-full object-cover border border-slate-200"
+                    className="w-6 h-6 rounded-full object-cover border border-[#2E2E2E]"
                   />
                 ) : (
                   <div
-                    className={`w-6 h-6 rounded-full bg-gradient-to-tr ${getAvatarGradient(mw.name)} flex items-center justify-center text-[9px] font-bold text-white uppercase border border-white flex-shrink-0`}
+                    className={`w-6 h-6 rounded-full bg-gradient-to-tr ${getAvatarGradient(mw.name)} flex items-center justify-center text-[9px] font-bold text-white uppercase border border-[#2E2E2E] flex-shrink-0`}
                   >
                     {getInitials(mw.name)}
                   </div>
                 )}
                 <div className="min-w-0 flex-1">
-                  <div className="text-slate-900 font-bold truncate text-[11px]">{mw.name}</div>
-                  <div className="text-[10px] text-slate-500 font-mono">
+                  <div className="text-white font-bold truncate text-[11px]">{mw.name}</div>
+                  <div className="text-[10px] text-[#888898] font-mono">
                     {mw.count} tasks &bull; {mw.hours}h
                   </div>
                 </div>
@@ -446,21 +446,21 @@ export function KanbanView({
               key={column.id}
               onDragOver={handleDragOver}
               onDrop={(e) => handleDrop(e, column.id)}
-              className="flex flex-col h-full w-[82vw] sm:w-80 md:w-auto flex-shrink-0 snap-center rounded-2xl bg-slate-50 border border-slate-200 overflow-hidden group/col shadow-sm"
+              className="flex flex-col h-full w-[82vw] sm:w-80 md:w-auto flex-shrink-0 snap-center rounded-2xl bg-[#141414] border border-[#2E2E2E] overflow-hidden group/col shadow-lg"
             >
               {/* Column Header */}
-              <div className="p-3 border-b border-slate-200 flex items-center justify-between bg-white">
+              <div className="p-3 border-b border-[#2E2E2E] flex items-center justify-between bg-[#1A1A1A]">
                 <div className="flex items-center gap-2">
                   <span className={`text-xs font-bold px-2 py-0.5 rounded-md border ${column.color}`}>
                     {column.label}
                   </span>
-                  <span className="text-[11px] font-mono text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full">
+                  <span className="text-[11px] font-mono text-[#888898] bg-[#252525] px-2 py-0.5 rounded-full">
                     {colTasks.length}
                   </span>
                 </div>
                 <button
                   onClick={() => onOpenCreateTask(column.id)}
-                  className="text-slate-500 hover:text-slate-900 p-1 rounded hover:bg-slate-100 cursor-pointer"
+                  className="text-[#888898] hover:text-white p-1 rounded hover:bg-[#252525]"
                   title={`Add task to ${column.label}`}
                 >
                   <Plus className="w-4 h-4" />
@@ -470,7 +470,7 @@ export function KanbanView({
               {/* Cards Container */}
               <div className="flex-1 p-2.5 space-y-2.5 overflow-y-auto min-h-[300px]">
                 {colTasks.length === 0 ? (
-                  <div className="py-12 text-center text-[11px] text-slate-400 border border-dashed border-slate-300 rounded-xl">
+                  <div className="py-12 text-center text-[11px] text-[#888898] border border-dashed border-[#2E2E2E] rounded-xl">
                     Drop task here
                   </div>
                 ) : (
@@ -485,24 +485,24 @@ export function KanbanView({
                         draggable
                         onDragStart={(e) => handleDragStart(e, task.taskKey)}
                         onClick={() => onSelectTask(task.taskKey)}
-                        className={`relative rounded-xl bg-white border transition-all cursor-grab active:cursor-grabbing group shadow-xs ${
+                        className={`relative rounded-xl bg-[#1A1A1A] border transition-all cursor-grab active:cursor-grabbing group ${
                           cardDensity === "compact" ? "p-2.5 space-y-1.5" : "p-3.5 space-y-2.5"
                         } ${
                           isOverdue
-                            ? "border-red-300 hover:border-red-500"
-                            : "border-slate-200 hover:border-[#FF6200]/50 hover:shadow-md"
+                            ? "border-red-500/50 hover:border-red-500"
+                            : "border-[#2E2E2E] hover:border-[#FF6200]/50 hover:shadow-[0_0_20px_rgba(255,98,0,0.1)]"
                         }`}
                       >
                         {/* Top: Key & Type & Menu */}
                         <div className="flex items-center justify-between">
-                          <span className="font-mono text-[11px] font-bold text-[#FF6200] bg-[#FF6200]/10 px-2 py-0.5 rounded border border-[#FF6200]/20">
+                          <span className="font-mono text-[11px] font-bold text-[#FF8C42] bg-[#FF6200]/10 px-2 py-0.5 rounded border border-[#FF6200]/20">
                             {task.taskKey}
                           </span>
                           <div className="flex items-center gap-1.5">
                             <span className={`text-[10px] px-1.5 py-0.5 rounded-full border ${pColor.bg}`}>
                               {pColor.icon}
                             </span>
-                            <span className="text-[10px] text-slate-500 font-mono">
+                            <span className="text-[10px] text-[#888898] font-mono">
                               {typeInfo.symbol}
                             </span>
 
@@ -512,7 +512,7 @@ export function KanbanView({
                                 e.stopPropagation();
                                 setActiveMenuKey(activeMenuKey === task.taskKey ? null : task.taskKey);
                               }}
-                              className="p-1 rounded hover:bg-slate-100 text-slate-500 hover:text-slate-900"
+                              className="p-1 rounded hover:bg-[#252525] text-[#888898] hover:text-white"
                             >
                               <MoreVertical className="w-3.5 h-3.5" />
                             </button>
@@ -523,16 +523,16 @@ export function KanbanView({
                         {activeMenuKey === task.taskKey && (
                           <div
                             onClick={(e) => e.stopPropagation()}
-                            className="absolute right-3 top-10 w-44 p-1.5 rounded-xl bg-white border border-slate-200 shadow-xl z-30 space-y-1 text-xs animate-fade-in"
+                            className="absolute right-3 top-10 w-44 p-1.5 rounded-xl bg-[#1E1E1E] border border-[#2E2E2E] shadow-2xl z-30 space-y-1 text-xs animate-fade-in"
                           >
                             <button
                               onClick={() => {
                                 onSelectTask(task.taskKey);
                                 setActiveMenuKey(null);
                               }}
-                              className="w-full text-left px-2.5 py-1.5 rounded-lg text-slate-700 hover:bg-slate-100 flex items-center gap-2"
+                              className="w-full text-left px-2.5 py-1.5 rounded-lg text-slate-200 hover:bg-[#2A2A2A] flex items-center gap-2"
                             >
-                              <Eye className="w-3.5 h-3.5 text-slate-500" />
+                              <Eye className="w-3.5 h-3.5 text-[#888898]" />
                               <span>View Details</span>
                             </button>
 
@@ -541,15 +541,15 @@ export function KanbanView({
                                 setRelationsTaskKey(task.taskKey);
                                 setActiveMenuKey(null);
                               }}
-                              className="w-full text-left px-2.5 py-1.5 rounded-lg text-[#FF6200] hover:bg-slate-100 flex items-center gap-2 font-semibold"
+                              className="w-full text-left px-2.5 py-1.5 rounded-lg text-[#FF8C42] hover:bg-[#2A2A2A] flex items-center gap-2 font-semibold"
                             >
                               <Network className="w-3.5 h-3.5 text-[#FF6200]" />
                               <span>Relations & Lineage</span>
                             </button>
 
-                            <div className="border-t border-slate-200 my-1" />
+                            <div className="border-t border-[#2E2E2E] my-1" />
 
-                            <div className="px-2.5 py-1 text-[10px] text-slate-500 uppercase">Move Status:</div>
+                            <div className="px-2.5 py-1 text-[10px] text-[#888898] uppercase">Move Status:</div>
                             {COLUMNS.filter((c) => c.id !== task.status).map((c) => (
                               <button
                                 key={c.id}
@@ -557,7 +557,7 @@ export function KanbanView({
                                   onStatusChange(task.taskKey, c.id);
                                   setActiveMenuKey(null);
                                 }}
-                                className="w-full text-left px-2.5 py-1 rounded text-[11px] text-slate-700 hover:bg-slate-100"
+                                className="w-full text-left px-2.5 py-1 rounded text-[11px] text-slate-300 hover:bg-[#2A2A2A]"
                               >
                                 ↳ {c.label}
                               </button>
@@ -566,20 +566,20 @@ export function KanbanView({
                         )}
 
                         {/* Title */}
-                        <div className="text-xs font-bold text-slate-900 group-hover:text-[#FF6200] transition-colors leading-snug line-clamp-2">
+                        <div className="text-xs font-bold text-white group-hover:text-[#FF8C42] transition-colors leading-snug line-clamp-2">
                           {task.title}
                         </div>
 
                         {/* Subtasks Progress (In detailed mode) */}
                         {cardDensity === "detailed" && task.subtasks?.length > 0 && (
                           <div className="space-y-1">
-                            <div className="flex justify-between text-[10px] text-slate-500">
+                            <div className="flex justify-between text-[10px] text-[#888898]">
                               <span>Subtasks</span>
                               <span>
                                 {task.subtasks.filter((s: any) => s.completed).length}/{task.subtasks.length}
                               </span>
                             </div>
-                            <div className="w-full h-1 rounded-full bg-slate-200 overflow-hidden">
+                            <div className="w-full h-1 rounded-full bg-[#252525] overflow-hidden">
                               <div
                                 className="h-full bg-[#FF6200] rounded-full"
                                 style={{
@@ -594,7 +594,7 @@ export function KanbanView({
                         )}
 
                         {/* Bottom Metadata */}
-                        <div className="flex items-center justify-between pt-1 border-t border-slate-100 text-[10px] text-slate-500">
+                        <div className="flex items-center justify-between pt-1 border-t border-[#2E2E2E]/60 text-[10px] text-[#888898]">
                           <div className="flex items-center gap-2">
                             {task.assignees?.length > 0 ? (
                               <div className="flex -space-x-1.5 overflow-hidden">
@@ -605,13 +605,13 @@ export function KanbanView({
                                       src={a.avatarUrl}
                                       alt={a.name}
                                       title={a.name}
-                                      className="w-5 h-5 rounded-full object-cover border border-white"
+                                      className="w-5 h-5 rounded-full object-cover border border-[#1A1A1A]"
                                     />
                                   ) : (
                                     <div
                                       key={a.id}
                                       title={a.name}
-                                      className={`w-5 h-5 rounded-full bg-gradient-to-tr ${getAvatarGradient(a.name)} flex items-center justify-center text-[8px] font-black text-white border border-white uppercase flex-shrink-0`}
+                                      className={`w-5 h-5 rounded-full bg-gradient-to-tr ${getAvatarGradient(a.name)} flex items-center justify-center text-[8px] font-black text-white border border-[#1A1A1A] uppercase flex-shrink-0`}
                                     >
                                       {getInitials(a.name)}
                                     </div>
@@ -619,18 +619,18 @@ export function KanbanView({
                                 )}
                               </div>
                             ) : (
-                              <span className="text-slate-400 italic">Unassigned</span>
+                              <span className="text-[#888898] italic">Unassigned</span>
                             )}
 
                             {task.dueDate && (
-                              <span className={`flex items-center gap-0.5 ${isOverdue ? "text-red-600 font-bold" : ""}`}>
+                              <span className={`flex items-center gap-0.5 ${isOverdue ? "text-red-400 font-bold" : ""}`}>
                                 <Calendar className="w-2.5 h-2.5" />
                                 <span>{formatDate(task.dueDate)}</span>
                               </span>
                             )}
 
                             {task.loggedHours > 0 && (
-                              <span className="flex items-center gap-0.5 text-[#FF6200] font-mono">
+                              <span className="flex items-center gap-0.5 text-[#FF8C42] font-mono">
                                 <Clock className="w-2.5 h-2.5" />
                                 <span>{task.loggedHours}h</span>
                               </span>
@@ -646,7 +646,7 @@ export function KanbanView({
                                   const idx = COLUMNS.findIndex((c) => c.id === column.id);
                                   if (idx > 0) onStatusChange(task.taskKey, COLUMNS[idx - 1].id);
                                 }}
-                                className="p-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
+                                className="p-1 rounded bg-[#252525] hover:bg-[#333] text-white"
                                 title="Move left"
                               >
                                 <ChevronLeft className="w-3 h-3" />
@@ -659,7 +659,7 @@ export function KanbanView({
                                   const idx = COLUMNS.findIndex((c) => c.id === column.id);
                                   if (idx < COLUMNS.length - 1) onStatusChange(task.taskKey, COLUMNS[idx + 1].id);
                                 }}
-                                className="p-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
+                                className="p-1 rounded bg-[#252525] hover:bg-[#333] text-white"
                                 title="Move right"
                               >
                                 <ChevronRight className="w-3 h-3" />

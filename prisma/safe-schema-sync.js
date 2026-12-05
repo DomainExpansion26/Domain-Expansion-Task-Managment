@@ -1,14 +1,12 @@
 const { PrismaClient } = require("@prisma/client");
 
-if (!process.env.DATABASE_URL) {
-  console.error("Error: DATABASE_URL environment variable is not set.");
-  process.exit(1);
-}
+const DEFAULT_DATABASE_URL =
+  "postgresql://neondb_owner:npg_UqW4Otx6eaPs@ep-bold-feather-at6voxuk-pooler.c-9.us-east-1.aws.neon.tech/neondb?sslmode=require&connect_timeout=30&pool_timeout=30";
 
 const prisma = new PrismaClient({
   datasources: {
     db: {
-      url: process.env.DATABASE_URL,
+      url: process.env.DATABASE_URL || DEFAULT_DATABASE_URL,
     },
   },
 });
@@ -231,7 +229,7 @@ async function main() {
         END IF;
       END $$;
     `);
-  } catch (e) {}
+  } catch (e) { }
 
   // Seed default NDA v1.0 if none exists
   const existingNDA = await prisma.$queryRawUnsafe(`

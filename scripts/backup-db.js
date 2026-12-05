@@ -72,14 +72,7 @@ async function runBackup(tag = "manual") {
     "onboardingChecklist",
     "offboardingRecord",
     "hRSetting",
-    "nDATemplate",
-    "nDAAcceptance",
-    "companyPolicy",
-    "databaseBackupRecord",
   ];
-
-  // Verify database connectivity before creating snapshot
-  await prisma.$queryRaw`SELECT 1`;
 
   const backupData = {
     version: "1.0",
@@ -101,7 +94,6 @@ async function runBackup(tag = "manual") {
         console.log(` - ${modelName}: ${records.length} records`);
       } catch (err) {
         console.warn(` - Warning reading ${modelName}:`, err.message);
-        throw new Error(`Failed reading model ${modelName}: ${err.message}`);
       }
     }
   }

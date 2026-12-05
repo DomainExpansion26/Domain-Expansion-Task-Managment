@@ -94,38 +94,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const userCount = await prisma.user.count();
     const passwordHash = await hashPassword(password);
-
-    let resolvedEmployeeId = employeeId?.trim();
-    if (resolvedEmployeeId) {
-      const existingEmp = await prisma.hRProfile.findUnique({ where: { employeeId: resolvedEmployeeId } });
-      if (existingEmp) {
-        return NextResponse.json(
-          { success: false, error: { code: "EMPLOYEE_ID_EXISTS", message: "An employee with this Employee ID already exists" } },
-          { status: 400 }
-        );
-      }
-    } else {
-      const existingProfiles = await prisma.hRProfile.findMany({
-        select: { employeeId: true },
-      });
-      let maxEmpNum = 1000;
-      for (const p of existingProfiles) {
-        const match = /^EMP-(\d+)$/i.exec(p.employeeId || "");
-        if (match) {
-          const parsedNum = parseInt(match[1], 10);
-          if (!isNaN(parsedNum) && parsedNum > maxEmpNum) {
-            maxEmpNum = parsedNum;
-          }
-        }
-      }
-      let nextEmpNum = maxEmpNum + 1;
-      resolvedEmployeeId = `EMP-${nextEmpNum}`;
-      while (await prisma.hRProfile.findUnique({ where: { employeeId: resolvedEmployeeId } })) {
-        nextEmpNum += 1;
-        resolvedEmployeeId = `EMP-${nextEmpNum}`;
-      }
-    }
 
     const user = await prisma.user.create({
       data: {
@@ -141,7 +111,7 @@ export async function POST(request: NextRequest) {
         isActive: status !== "TERMINATED",
         hrProfile: {
           create: {
-            employeeId: resolvedEmployeeId,
+            employeeId: employeeId?.trim() || `EMP-${Date.now().toString().slice(-6)}${Math.floor(10 + Math.random() * 90)}`,
             dateOfBirth: dateOfBirth ? new Date(dateOfBirth) : null,
             joiningDate: joiningDate ? new Date(joiningDate) : new Date(),
             phone: phone?.trim() || null,

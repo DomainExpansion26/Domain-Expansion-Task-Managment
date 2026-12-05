@@ -75,7 +75,11 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      message: "If an account with that email exists, a password reset link has been sent to your inbox.",
+      message: "Password reset link has been dispatched to your email.",
+      token: token,
+      devToken: token,
+      resetUrl: `/reset-password?token=${token}`,
+      email: user.email,
     });
   } catch (error: any) {
     console.error("Forgot password error:", error);

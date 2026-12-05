@@ -54,15 +54,11 @@ export default function Home() {
       const params = new URLSearchParams(window.location.search);
       const taskParam = params.get("task");
       const tabParam = params.get("tab");
-      const createParam = params.get("create");
       if (taskParam) {
         setSelectedTaskKey(taskParam);
       }
       if (tabParam) {
         dispatch(setReduxTab(tabParam));
-      }
-      if (createParam === "true") {
-        setIsCreateTaskOpen(true);
       }
     }
   }, [dispatch]);
@@ -84,7 +80,7 @@ export default function Home() {
   const [projects, setProjects] = useState<any[]>([]);
   const [users, setUsers] = useState<any[]>([]);
   const [sprints, setSprints] = useState<any[]>([]);
-  
+
   const notifications = notificationsState.items || [];
   const unreadCount = notificationsState.unreadCount || 0;
 
@@ -449,9 +445,8 @@ export default function Home() {
                     setSelectedTaskKey(keyMatch[1]);
                   }
                 }}
-                className={`p-4 rounded-xl border transition-all cursor-pointer ${
-                  n.isRead ? "bg-white border-slate-200" : "bg-orange-50/60 border-orange-200 shadow-sm"
-                }`}
+                className={`p-4 rounded-xl border transition-all cursor-pointer ${n.isRead ? "bg-white border-slate-200" : "bg-orange-50/60 border-orange-200 shadow-sm"
+                  }`}
               >
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-bold text-slate-900">{n.title}</span>
@@ -546,7 +541,6 @@ export default function Home() {
         isOpen={Boolean(
           !authLoading &&
           currentUser &&
-          currentUser.role !== "SUPER_ADMIN" &&
           !currentUser.ndaAccepted
         )}
         currentUser={currentUser}

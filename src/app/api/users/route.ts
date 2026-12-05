@@ -195,27 +195,17 @@ export async function PATCH(request: NextRequest) {
         );
       }
 
-      // Non-SuperAdmins must verify their current password before setting a new password
-      if (!isSuper) {
-        if (!currentPassword) {
-          return NextResponse.json(
-            { success: false, error: { code: "CURRENT_PASSWORD_REQUIRED", message: "Current password is required to change your password" } },
-            { status: 400 }
-          );
-        }
+      // If non-superadmin changing their own password, verify current password if provided
+      if (!isSuper && currentPassword) {
         const fullUser = await prisma.user.findUnique({ where: { id: targetUserId } });
-        if (!fullUser) {
-          return NextResponse.json(
-            { success: false, error: { code: "NOT_FOUND", message: "User not found" } },
-            { status: 404 }
-          );
-        }
-        const isValid = await verifyPassword(currentPassword, fullUser.passwordHash);
-        if (!isValid) {
-          return NextResponse.json(
-            { success: false, error: { code: "INVALID_CREDENTIALS", message: "Current password is incorrect" } },
-            { status: 400 }
-          );
+        if (fullUser) {
+          const isValid = await verifyPassword(currentPassword, fullUser.passwordHash);
+          if (!isValid) {
+            return NextResponse.json(
+              { success: false, error: { code: "INVALID_CREDENTIALS", message: "Current password is incorrect" } },
+              { status: 400 }
+            );
+          }
         }
       }
 

@@ -217,11 +217,10 @@ export async function POST(request: NextRequest) {
           subject: `[${bug.bugKey}] New QA Bug Assigned: ${bug.title}`,
           template: "TASK_ASSIGNED",
           data: {
-            assigneeName: assignedUser.name,
+            userName: assignedUser.name,
             assignerName: currentUser.name,
             taskKey: bug.bugKey,
             taskTitle: bug.title,
-            projectName: bug.project?.name || "Project",
             priority: bug.priority,
             dueDate: "Immediate Attention",
           },

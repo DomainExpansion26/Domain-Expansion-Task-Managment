@@ -181,92 +181,38 @@ export async function GET(request: NextRequest) {
       ),
     ]);
 
-    const taskIds = tasks.map((t) => t.id);
-    let allWatchers: any[] = [];
-    let allShares: any[] = [];
-
-    if (taskIds.length > 0) {
-      const [watcherRows, shareRows] = await withDbRetry(() =>
-        Promise.all([
-          prisma.taskWatcher.findMany({
-            where: { taskId: { in: taskIds } },
-            include: {
-              user: { select: { id: true, name: true, email: true, avatarUrl: true, role: true } },
-            },
-          }),
-          prisma.taskShare.findMany({
-            where: { taskId: { in: taskIds } },
-            include: {
-              user: { select: { id: true, name: true, email: true, avatarUrl: true, role: true } },
-              sharedBy: { select: { name: true } },
-            },
-          }),
-        ])
-      );
-
-      allWatchers = watcherRows.map((w) => ({
-        id: w.id,
-        taskId: w.taskId,
-        userId: w.userId,
-        name: w.user.name,
-        email: w.user.email,
-        avatarUrl: w.user.avatarUrl,
-        role: w.user.role,
-      }));
-
-      allShares = shareRows.map((s) => ({
-        id: s.id,
-        taskId: s.taskId,
-        userId: s.userId,
-        name: s.user.name,
-        email: s.user.email,
-        avatarUrl: s.user.avatarUrl,
-        role: s.user.role,
-        sharedByName: s.sharedBy.name,
-      }));
-    }
-
     // Format tasks cleanly
-    const formattedTasks = tasks.map((t) => {
-      const taskWatchers = allWatchers.filter((w) => w.taskId === t.id);
-      const taskShares = allShares.filter((s) => s.taskId === t.id);
-
-      return {
-        id: t.id,
-        taskKey: t.taskKey,
-        title: t.title,
-        description: t.description,
-        acceptanceCriteria: t.acceptanceCriteria,
-        taskType: t.taskType,
-        status: t.status,
-        priority: t.priority,
-        projectId: t.projectId,
-        project: t.project,
-        sprintId: t.sprintId,
-        sprint: t.sprint,
-        startDate: (t as any).startDate,
-        endDate: (t as any).endDate,
-        dueDate: t.dueDate,
-        estimatedHours: t.estimatedHours,
-        loggedHours: t.loggedHours,
-        progress: (t as any).progress ?? 0,
-        category: (t as any).category,
-        version: (t as any).version,
-        accountableId: (t as any).accountableId,
-        position: t.position,
-        reporter: t.reporter,
-        assignees: t.assignees.map((a) => a.user),
-        watchers: taskWatchers,
-        isWatching: taskWatchers.some((w) => w.userId === currentUser.id),
-        shares: taskShares,
-        subtasks: t.subtasks,
-        commentsCount: t._count.comments,
-        attachmentsCount: t._count.attachments,
-        watchersCount: taskWatchers.length,
-        createdAt: t.createdAt,
-        updatedAt: t.updatedAt,
-      };
-    });
+    const formattedTasks = tasks.map((t) => ({
+      id: t.id,
+      taskKey: t.taskKey,
+      title: t.title,
+      description: t.description,
+      acceptanceCriteria: t.acceptanceCriteria,
+      taskType: t.taskType,
+      status: t.status,
+      priority: t.priority,
+      projectId: t.projectId,
+      project: t.project,
+      sprintId: t.sprintId,
+      sprint: t.sprint,
+      startDate: (t as any).startDate,
+      endDate: (t as any).endDate,
+      dueDate: t.dueDate,
+      estimatedHours: t.estimatedHours,
+      loggedHours: t.loggedHours,
+      progress: (t as any).progress ?? 0,
+      position: t.position,
+      reporter: t.reporter,
+      assignees: t.assignees.map((a) => a.user),
+      watchers: [],
+      shares: [],
+      subtasks: t.subtasks,
+      commentsCount: t._count.comments,
+      attachmentsCount: t._count.attachments,
+      watchersCount: 0,
+      createdAt: t.createdAt,
+      updatedAt: t.updatedAt,
+    }));
 
     // Format projects cleanly with stats and member roles
     const userGlobalRole = (currentUser.role || "").toUpperCase();

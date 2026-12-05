@@ -474,7 +474,7 @@ export function BugDetailModal({
             <select
               value={bug?.status || "OPEN"}
               onChange={(e) => handleUpdateBug({ status: e.target.value })}
-              className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-[#FF6200]"
+              className="px-2.5 py-1 rounded-lg bg-[#222] border border-[#333] text-xs text-white focus:outline-none"
             >
               <option value="OPEN">Open</option>
               <option value="ASSIGNED">Assigned</option>
@@ -584,33 +584,30 @@ export function BugDetailModal({
               <div className="flex items-center gap-4 border-b border-slate-200 pb-2 text-xs">
                 <button
                   onClick={() => setActiveTab("ACTIVITY")}
-                  className={`flex items-center gap-2 pb-2 font-bold transition-colors ${
-                    activeTab === "ACTIVITY"
-                      ? "text-[#FF6200] border-b-2 border-[#FF6200]"
-                      : "text-slate-500 hover:text-slate-800"
-                  }`}
+                  className={`flex items-center gap-2 pb-2 font-bold transition-colors ${activeTab === "ACTIVITY"
+                    ? "text-[#FF6200] border-b-2 border-[#FF6200]"
+                    : "text-slate-500 hover:text-slate-800"
+                    }`}
                 >
                   <ActivityIcon className="w-4 h-4" />
                   <span>Activity Timeline ({bug?.activities?.length || 0})</span>
                 </button>
                 <button
                   onClick={() => setActiveTab("COMMENTS")}
-                  className={`flex items-center gap-2 pb-2 font-bold transition-colors ${
-                    activeTab === "COMMENTS"
-                      ? "text-[#FF6200] border-b-2 border-[#FF6200]"
-                      : "text-slate-500 hover:text-slate-800"
-                  }`}
+                  className={`flex items-center gap-2 pb-2 font-bold transition-colors ${activeTab === "COMMENTS"
+                    ? "text-[#FF6200] border-b-2 border-[#FF6200]"
+                    : "text-slate-500 hover:text-slate-800"
+                    }`}
                 >
                   <MessageSquare className="w-4 h-4" />
                   <span>Comments ({bug?.comments?.length || 0})</span>
                 </button>
                 <button
                   onClick={() => setActiveTab("ATTACHMENTS")}
-                  className={`flex items-center gap-2 pb-2 font-bold transition-colors ${
-                    activeTab === "ATTACHMENTS"
-                      ? "text-[#FF6200] border-b-2 border-[#FF6200]"
-                      : "text-slate-500 hover:text-slate-800"
-                  }`}
+                  className={`flex items-center gap-2 pb-2 font-bold transition-colors ${activeTab === "ATTACHMENTS"
+                    ? "text-[#FF6200] border-b-2 border-[#FF6200]"
+                    : "text-slate-500 hover:text-slate-800"
+                    }`}
                 >
                   <Paperclip className="w-4 h-4" />
                   <span>Files &amp; Attachments ({bug?.attachments?.length || 0})</span>

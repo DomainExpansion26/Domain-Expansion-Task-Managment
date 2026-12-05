@@ -37,7 +37,7 @@ export function MandatoryHierarchyModal({
           setInternalUsers(json.data);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   useEffect(() => {
@@ -103,7 +103,7 @@ export function MandatoryHierarchyModal({
 
       const json = await res.json();
       if (json.success) {
-        onSaved(json.data?.user || json.data);
+        onSaved(json.data);
       } else {
         setError(json.error?.message || "Failed to save hierarchy assignment");
       }

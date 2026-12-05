@@ -17,8 +17,8 @@ export default function HRMSSuperAdminGatewayPage() {
     fetch("/api/auth/me")
       .then((res) => res.json())
       .then((json) => {
-        if (json.success && json.data?.user) {
-          setCurrentUser(json.data.user);
+        if (json.success && json.data) {
+          setCurrentUser(json.data);
         } else {
           setCurrentUser(null);
         }
@@ -49,10 +49,10 @@ export default function HRMSSuperAdminGatewayPage() {
         currentUser={currentUser}
         unreadCount={0}
         onOpenCreateTask={() => router.push("/dashboard?create=true")}
-        onOpenSearch={() => {}}
-        onOpenNotifications={() => {}}
-        onOpenDevMailbox={() => {}}
-        onToggleAI={() => {}}
+        onOpenSearch={() => { }}
+        onOpenNotifications={() => { }}
+        onOpenDevMailbox={() => { }}
+        onToggleAI={() => { }}
         onLogout={async () => {
           await fetch("/api/auth/logout", { method: "POST" });
           window.location.replace("/hrmssuperadmin/login");

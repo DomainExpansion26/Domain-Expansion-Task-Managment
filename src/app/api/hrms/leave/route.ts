@@ -42,7 +42,7 @@ export async function GET(request: NextRequest) {
 
     const isEffectiveLead = isLead || projectMemberUserIds.length > 0;
 
-    if (isSuper || isHR) {
+    if (isSuper || isHR || (viewAll && !isEffectiveLead)) {
       // Super Admin & HR Admin can view all company leaves
       if (searchParams.get("userId")) {
         where.userId = searchParams.get("userId");
@@ -100,7 +100,7 @@ export async function POST(request: NextRequest) {
 
     const start = new Date(startDate);
     const end = isHalfDay ? new Date(startDate) : new Date(endDate || startDate);
-    
+
     let daysCount = 1;
     if (isHalfDay || requestedDays === 0.5) {
       daysCount = 0.5;
@@ -286,7 +286,8 @@ export async function PATCH(request: NextRequest) {
 
       const isDirectReport =
         leave.user.teamLeadId === currentUser.id ||
-        leave.user.managerId === currentUser.id;
+        leave.user.managerId === currentUser.id ||
+        (Boolean(currentUser.department) && leave.user.department === currentUser.department);
 
       const canApprove = isSuper || isHR || isLead || isProjectLeadForApplicant || isDirectReport;
 

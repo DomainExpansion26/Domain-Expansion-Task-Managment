@@ -326,10 +326,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       updateData.dueDate = body.dueDate ? new Date(body.dueDate) : null;
     }
 
-    // 6. Progress, Category, Version & Sprint assignment
+    // 6. Progress, Category & Version (activity tracking)
     if (body.progress !== undefined) {
       const newProgress = Math.min(100, Math.max(0, parseInt(body.progress, 10) || 0));
-      updateData.progress = newProgress;
       activitiesToCreate.push({
         taskId: existing.id,
         projectId: existing.projectId,
@@ -340,57 +339,6 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         newValue: `${newProgress}%`,
         description: `% Complete changed to ${newProgress}%`,
       });
-    }
-
-    if (body.category !== undefined) {
-      const sanitizedCategory = body.category ? String(body.category).trim() : null;
-      if (sanitizedCategory !== (existing as any).category) {
-        updateData.category = sanitizedCategory;
-        activitiesToCreate.push({
-          taskId: existing.id,
-          projectId: existing.projectId,
-          userId: currentUser.id,
-          action: "UPDATED",
-          fieldChanged: "category",
-          oldValue: (existing as any).category || null,
-          newValue: sanitizedCategory,
-          description: `Category set to ${sanitizedCategory || "None"}`,
-        });
-      }
-    }
-
-    if (body.version !== undefined) {
-      const sanitizedVersion = body.version ? String(body.version).trim() : null;
-      if (sanitizedVersion !== (existing as any).version) {
-        updateData.version = sanitizedVersion;
-        activitiesToCreate.push({
-          taskId: existing.id,
-          projectId: existing.projectId,
-          userId: currentUser.id,
-          action: "UPDATED",
-          fieldChanged: "version",
-          oldValue: (existing as any).version || null,
-          newValue: sanitizedVersion,
-          description: `Target version set to ${sanitizedVersion || "None"}`,
-        });
-      }
-    }
-
-    if (body.sprintId !== undefined) {
-      const sanitizedSprintId = body.sprintId ? String(body.sprintId) : null;
-      if (sanitizedSprintId !== existing.sprintId) {
-        updateData.sprintId = sanitizedSprintId;
-        activitiesToCreate.push({
-          taskId: existing.id,
-          projectId: existing.projectId,
-          userId: currentUser.id,
-          action: "UPDATED",
-          fieldChanged: "sprint",
-          oldValue: existing.sprintId || null,
-          newValue: sanitizedSprintId,
-          description: `Sprint assignment updated`,
-        });
-      }
     }
 
     // 9. Estimates & Logged hours
@@ -535,7 +483,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
                 isRead: false,
               },
             });
-          } catch (e) {}
+          } catch (e) { }
         }
       }
 
@@ -562,7 +510,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
                 isRead: false,
               },
             });
-          } catch (e) {}
+          } catch (e) { }
         }
       }
 

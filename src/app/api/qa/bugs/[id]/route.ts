@@ -111,10 +111,11 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
               subject: `[${existing.bugKey}] Ready for Testing: ${existing.title}`,
               template: "TASK_UPDATED",
               data: {
+                userName: existing.createdBy.name,
                 updaterName: currentUser.name,
                 taskKey: existing.bugKey,
                 taskTitle: existing.title,
-                changeDescription: "Bug marked as Ready for Testing",
+                changeSummary: "Bug marked as Ready for Testing",
               },
             });
           }
@@ -156,10 +157,11 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
               subject: `[${existing.bugKey}] QA Failed: ${existing.title}`,
               template: "TASK_UPDATED",
               data: {
+                userName: existing.assignedTo.name,
                 updaterName: currentUser.name,
                 taskKey: existing.bugKey,
                 taskTitle: existing.title,
-                changeDescription: `QA verification failed: ${body.failureReason || "Please re-test and resolve"}`,
+                changeSummary: `QA verification failed: ${body.failureReason || "Please re-test and resolve"}`,
               },
             });
           }

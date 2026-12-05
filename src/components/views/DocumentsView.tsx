@@ -306,8 +306,8 @@ export function DocumentsView({ currentUser, onRefreshData }: DocumentsViewProps
           </div>
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight">Company Documentation Portal</h1>
-              <span className="px-2.5 py-0.5 rounded-full bg-[#FF6200]/15 text-[#FF6200] border border-[#FF6200]/30 font-mono text-[10px] font-bold uppercase">
+              <h1 className="text-lg sm:text-xl font-black text-white tracking-tight">Company Documentation Portal</h1>
+              <span className="px-2.5 py-0.5 rounded-full bg-[#FF6200]/15 text-[#FF8C42] border border-[#FF6200]/30 font-mono text-[10px] font-bold uppercase">
                 {superAdmin ? "Super Admin Control" : canManageDocs ? `${currentUser?.role?.replace("_", " ") || "Lead"} Access` : `${currentUser?.department || "Team"} Access`}
               </span>
             </div>
@@ -323,7 +323,7 @@ export function DocumentsView({ currentUser, onRefreshData }: DocumentsViewProps
             <button
               type="button"
               onClick={() => setIsNewCategoryModalOpen(true)}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 hover:text-slate-900 text-xs font-semibold transition-all cursor-pointer"
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-white hover:bg-white border border-slate-200 text-slate-200 hover:text-slate-900 text-xs font-semibold transition-all cursor-pointer"
             >
               <FolderPlus className="w-3.5 h-3.5 text-[#FF6200]" />
               <span>+ Category</span>
@@ -332,7 +332,7 @@ export function DocumentsView({ currentUser, onRefreshData }: DocumentsViewProps
             <button
               type="button"
               onClick={() => setIsNewPhaseModalOpen(true)}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 hover:text-slate-900 text-xs font-semibold transition-all cursor-pointer"
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-white hover:bg-white border border-slate-200 text-slate-200 hover:text-slate-900 text-xs font-semibold transition-all cursor-pointer"
             >
               <Layers className="w-3.5 h-3.5 text-[#FF6200]" />
               <span>+ Phase</span>
@@ -373,9 +373,8 @@ export function DocumentsView({ currentUser, onRefreshData }: DocumentsViewProps
             setSelectedCategory("ALL_CATEGORIES");
             setSelectedPhase("ALL_PHASES");
           }}
-          className={`font-semibold transition-colors cursor-pointer flex-shrink-0 ${
-            selectedCategory === "ALL_CATEGORIES" ? "text-[#FF8C42]" : "text-slate-600 hover:text-slate-900"
-          }`}
+          className={`font-semibold transition-colors cursor-pointer flex-shrink-0 ${selectedCategory === "ALL_CATEGORIES" ? "text-[#FF8C42]" : "text-slate-600 hover:text-slate-900"
+            }`}
         >
           {selectedDept === "ALL_DEPTS" ? "All Departments" : selectedDept}
         </button>
@@ -386,9 +385,8 @@ export function DocumentsView({ currentUser, onRefreshData }: DocumentsViewProps
             <button
               type="button"
               onClick={() => setSelectedPhase("ALL_PHASES")}
-              className={`font-semibold transition-colors cursor-pointer flex-shrink-0 ${
-                selectedPhase === "ALL_PHASES" ? "text-[#FF8C42]" : "text-slate-600 hover:text-slate-900"
-              }`}
+              className={`font-semibold transition-colors cursor-pointer flex-shrink-0 ${selectedPhase === "ALL_PHASES" ? "text-[#FF8C42]" : "text-slate-600 hover:text-slate-900"
+                }`}
             >
               {selectedCategory}
             </button>
@@ -416,11 +414,10 @@ export function DocumentsView({ currentUser, onRefreshData }: DocumentsViewProps
               setSelectedCategory("ALL_CATEGORIES");
               setSelectedPhase("ALL_PHASES");
             }}
-            className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
-              selectedDept === dept.id
-                ? "bg-gradient-to-r from-[#FF6200] to-[#FF8C42] text-white font-bold shadow-md shadow-[#FF6200]/25"
-                : "text-slate-600 bg-white hover:bg-white hover:text-slate-900 border border-slate-200"
-            }`}
+            className={`px-4 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${selectedDept === dept.id
+              ? "bg-gradient-to-r from-[#FF6200] to-[#FF8C42] text-white font-bold shadow-md shadow-[#FF6200]/25"
+              : "text-slate-600 bg-white hover:bg-white hover:text-slate-900 border border-slate-200"
+              }`}
           >
             {dept.label}
           </button>
@@ -436,7 +433,7 @@ export function DocumentsView({ currentUser, onRefreshData }: DocumentsViewProps
             placeholder="Search documentation by title, description, category, phase..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-3.5 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#FF6200]"
+            className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-3.5 py-2 text-xs text-white placeholder-[#777] focus:outline-none focus:border-[#FF6200]"
           />
         </div>
 
@@ -448,7 +445,7 @@ export function DocumentsView({ currentUser, onRefreshData }: DocumentsViewProps
               setSelectedCategory(e.target.value);
               setSelectedPhase("ALL_PHASES");
             }}
-            className="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-[#FF6200]"
+            className="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#FF6200]"
           >
             <option value="ALL_CATEGORIES">All Teams & Categories</option>
             {visibleCategories.map((cat) => (
@@ -462,7 +459,7 @@ export function DocumentsView({ currentUser, onRefreshData }: DocumentsViewProps
           <select
             value={selectedPhase}
             onChange={(e) => setSelectedPhase(e.target.value)}
-            className="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-[#FF6200]"
+            className="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-[#FF6200]"
           >
             <option value="ALL_PHASES">All Phases</option>
             {Array.from({ length: 10 }, (_, i) => (
@@ -516,7 +513,7 @@ export function DocumentsView({ currentUser, onRefreshData }: DocumentsViewProps
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
-                        <h3 className="text-sm font-bold text-slate-900 tracking-tight">
+                        <h3 className="text-sm font-bold text-white tracking-tight">
                           {dept.label}
                         </h3>
                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold border ${dept.badgeColor}`}>
@@ -562,23 +559,22 @@ export function DocumentsView({ currentUser, onRefreshData }: DocumentsViewProps
                           setSelectedCategory(cat);
                           setSelectedPhase("ALL_PHASES");
                         }}
-                        className={`p-4 rounded-2xl bg-white border border-slate-200 ${dept.accentBorder} transition-all cursor-pointer group flex flex-col justify-between space-y-3 shadow-sm hover:shadow-md hover:translate-y-[-2px]`}
+                        className={`p-4 rounded-2xl bg-white border border-[#2E2E38] ${dept.accentBorder} transition-all cursor-pointer group flex flex-col justify-between space-y-3 shadow-md hover:translate-y-[-2px]`}
                       >
                         <div className="flex items-center justify-between">
                           <div className={`p-2 rounded-xl border border-transparent transition-colors ${dept.iconBg}`}>
                             <Folder className="w-4 h-4" />
                           </div>
-                          <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ${
-                            catDocs.length > 0
-                              ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                              : "bg-slate-100 text-slate-600"
-                          }`}>
+                          <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ${catDocs.length > 0
+                            ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
+                            : "bg-[#22222A] text-slate-500"
+                            }`}>
                             {catDocs.length} Docs
                           </span>
                         </div>
 
                         <div>
-                          <h4 className="font-bold text-slate-900 text-xs sm:text-sm group-hover:text-[#FF6200] transition-colors">
+                          <h4 className="font-bold text-white text-xs sm:text-sm group-hover:text-[#FF8C42] transition-colors">
                             {cat}
                           </h4>
                           <p className="text-[10px] text-slate-500 line-clamp-1 mt-0.5">
@@ -599,7 +595,7 @@ export function DocumentsView({ currentUser, onRefreshData }: DocumentsViewProps
       {selectedCategory !== "ALL_CATEGORIES" && selectedPhase === "ALL_PHASES" && (
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+            <h3 className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
               <Layers className="w-4 h-4 text-[#FF6200]" />
               <span>{selectedCategory} — Phase Milestones</span>
             </h3>
@@ -636,7 +632,7 @@ export function DocumentsView({ currentUser, onRefreshData }: DocumentsViewProps
                         <span className="text-xs font-mono text-slate-600">{phaseDocs.length} Document(s)</span>
                       </div>
 
-                      <h4 className="font-bold text-slate-900 text-sm mt-2">
+                      <h4 className="font-bold text-white text-sm mt-2">
                         {phaseDocs[0]?.phaseName || `Phase ${phNum}: Milestone Specifications`}
                       </h4>
                     </div>
@@ -644,7 +640,7 @@ export function DocumentsView({ currentUser, onRefreshData }: DocumentsViewProps
                     <button
                       type="button"
                       onClick={() => setSelectedPhase(phNum.toString())}
-                      className="w-full py-2.5 rounded-xl bg-slate-50 hover:bg-[#FF6200] text-slate-800 hover:text-white text-xs font-bold border border-slate-200 transition-all cursor-pointer"
+                      className="w-full py-2.5 rounded-xl bg-white hover:bg-[#FF6200] text-slate-200 hover:text-slate-900 text-xs font-bold border border-slate-200 transition-all cursor-pointer"
                     >
                       View Phase {phNum} Documents &rarr;
                     </button>
@@ -658,14 +654,14 @@ export function DocumentsView({ currentUser, onRefreshData }: DocumentsViewProps
       <div className="space-y-4 pt-2">
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-2">
-            <h3 className="text-sm font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
+            <h3 className="text-sm font-extrabold text-white tracking-tight flex items-center gap-2">
               <FileText className="w-4 h-4 text-[#FF6200]" />
               <span>
                 {selectedCategory !== "ALL_CATEGORIES"
                   ? `${selectedCategory} Documents (${documents.length})`
                   : searchQuery.trim() !== ""
-                  ? `Search Results for "${searchQuery}" (${documents.length})`
-                  : `All Organization Documents (${documents.length})`}
+                    ? `Search Results for "${searchQuery}" (${documents.length})`
+                    : `All Organization Documents (${documents.length})`}
               </span>
             </h3>
             {selectedCategory !== "ALL_CATEGORIES" && (
@@ -698,7 +694,7 @@ export function DocumentsView({ currentUser, onRefreshData }: DocumentsViewProps
         ) : documents.length === 0 ? (
           <div className="p-12 rounded-3xl bg-white border border-slate-200 text-center space-y-3">
             <FileText className="w-10 h-10 text-slate-500 mx-auto" />
-            <div className="font-bold text-slate-900 text-sm">No documentation available in this view</div>
+            <div className="font-bold text-white text-sm">No documentation available in this view</div>
             <p className="text-xs text-slate-500 max-w-sm mx-auto">
               There are currently no documents matching your selected department or category filters.
             </p>
@@ -713,21 +709,21 @@ export function DocumentsView({ currentUser, onRefreshData }: DocumentsViewProps
               >
                 <div className="space-y-3">
                   <div className="flex items-start justify-between gap-3">
-                    <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex-shrink-0">
+                    <div className="p-3 rounded-2xl bg-white border border-slate-200 flex-shrink-0">
                       {getFileIcon(doc.fileName)}
                     </div>
                     <div className="flex items-center gap-1.5 flex-wrap justify-end">
-                      <span className="px-2 py-0.5 rounded-full bg-[#FF6200]/15 text-[#FF6200] border border-[#FF6200]/30 text-[10px] font-mono font-bold">
+                      <span className="px-2 py-0.5 rounded-full bg-[#FF6200]/15 text-[#FF8C42] border border-[#FF6200]/30 text-[10px] font-mono font-bold">
                         v{doc.version || "1.0"}
                       </span>
-                      <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-mono font-bold">
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[10px] font-mono font-bold">
                         Phase {doc.phaseNumber}
                       </span>
                     </div>
                   </div>
 
                   <div>
-                    <h4 className="font-bold text-slate-900 text-sm group-hover:text-[#FF6200] transition-colors line-clamp-2">
+                    <h4 className="font-bold text-white text-sm group-hover:text-[#FF8C42] transition-colors line-clamp-2">
                       {doc.title}
                     </h4>
                     {doc.description && (
@@ -738,7 +734,7 @@ export function DocumentsView({ currentUser, onRefreshData }: DocumentsViewProps
 
                 <div className="space-y-3 pt-3 border-t border-slate-200 text-[11px]">
                   <div className="flex items-center justify-between text-slate-600">
-                    <span className="font-medium text-slate-900">{doc.category || "General"}</span>
+                    <span className="font-medium text-white">{doc.category || "General"}</span>
                     <span className="font-mono">{(doc.fileSize / 1024).toFixed(1)} KB</span>
                   </div>
 
@@ -800,7 +796,7 @@ export function DocumentsView({ currentUser, onRefreshData }: DocumentsViewProps
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-md animate-fade-in text-slate-700">
           <div className="relative w-full max-w-md bg-white border border-slate-200 rounded-3xl p-6 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-              <h3 className="text-sm font-bold text-slate-900">Create Documentation Category / Team</h3>
+              <h3 className="text-sm font-bold text-white">Create Documentation Category / Team</h3>
               <button onClick={() => setIsNewCategoryModalOpen(false)} className="text-slate-500 hover:text-slate-900">
                 <X className="w-4 h-4" />
               </button>
@@ -812,7 +808,7 @@ export function DocumentsView({ currentUser, onRefreshData }: DocumentsViewProps
                 <select
                   value={newCatDept}
                   onChange={(e) => setNewCatDept(e.target.value)}
-                  className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-none"
+                  className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-white focus:outline-none"
                 >
                   {DEPARTMENTS.filter((d) => d.id !== "ALL_DEPTS").map((d) => (
                     <option key={d.id} value={d.id}>
@@ -830,7 +826,7 @@ export function DocumentsView({ currentUser, onRefreshData }: DocumentsViewProps
                   placeholder="e.g. Microservices, AI Copilot, Store Deployment"
                   value={newCatName}
                   onChange={(e) => setNewCatName(e.target.value)}
-                  className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-slate-900 focus:outline-none"
+                  className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-white focus:outline-none"
                 />
               </div>
 
@@ -841,7 +837,7 @@ export function DocumentsView({ currentUser, onRefreshData }: DocumentsViewProps
                   placeholder="Brief summary of category documentation..."
                   value={newCatDesc}
                   onChange={(e) => setNewCatDesc(e.target.value)}
-                  className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-slate-900 focus:outline-none"
+                  className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-white focus:outline-none"
                 />
               </div>
 
@@ -849,13 +845,13 @@ export function DocumentsView({ currentUser, onRefreshData }: DocumentsViewProps
                 <button
                   type="button"
                   onClick={() => setIsNewCategoryModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 text-slate-600 hover:text-slate-900"
+                  className="px-4 py-2 rounded-xl bg-white text-slate-500 hover:text-slate-900"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-[#FF6200] hover:bg-[#e05600] text-white font-bold"
+                  className="px-5 py-2 rounded-xl bg-[#FF6200] hover:bg-[#FF8C42] text-white font-bold"
                 >
                   Create Category
                 </button>
@@ -870,7 +866,7 @@ export function DocumentsView({ currentUser, onRefreshData }: DocumentsViewProps
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-md animate-fade-in text-slate-700">
           <div className="relative w-full max-w-md bg-white border border-slate-200 rounded-3xl p-6 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-              <h3 className="text-sm font-bold text-slate-900">Create Documentation Phase Milestone</h3>
+              <h3 className="text-sm font-bold text-white">Create Documentation Phase Milestone</h3>
               <button onClick={() => setIsNewPhaseModalOpen(false)} className="text-slate-500 hover:text-slate-900">
                 <X className="w-4 h-4" />
               </button>
@@ -882,7 +878,7 @@ export function DocumentsView({ currentUser, onRefreshData }: DocumentsViewProps
                 <select
                   value={newPhaseDept}
                   onChange={(e) => setNewPhaseDept(e.target.value)}
-                  className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-none"
+                  className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-white focus:outline-none"
                 >
                   {DEPARTMENTS.filter((d) => d.id !== "ALL_DEPTS").map((d) => (
                     <option key={d.id} value={d.id}>
@@ -900,7 +896,7 @@ export function DocumentsView({ currentUser, onRefreshData }: DocumentsViewProps
                   required
                   value={newPhaseNum}
                   onChange={(e) => setNewPhaseNum(parseInt(e.target.value) || 1)}
-                  className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-slate-900 font-mono font-bold focus:outline-none"
+                  className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-white font-mono font-bold focus:outline-none"
                 />
               </div>
 
@@ -912,7 +908,7 @@ export function DocumentsView({ currentUser, onRefreshData }: DocumentsViewProps
                   placeholder="e.g. Phase 7: Real-Time WebSockets & Scalability"
                   value={newPhaseTitle}
                   onChange={(e) => setNewPhaseTitle(e.target.value)}
-                  className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-slate-900 focus:outline-none"
+                  className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-white focus:outline-none"
                 />
               </div>
 

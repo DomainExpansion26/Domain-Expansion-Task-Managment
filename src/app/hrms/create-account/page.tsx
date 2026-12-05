@@ -79,8 +79,8 @@ export default function HRMSCreateAccountPage() {
           <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-600 to-blue-600 text-white shadow-[0_0_25px_rgba(6,182,212,0.4)] mb-2">
             <Clock className="w-6 h-6" />
           </div>
-          <h1 className="text-2xl font-black tracking-tight text-slate-900">
-            HRMS <span className="text-cyan-600">REGISTRATION</span>
+          <h1 className="text-2xl font-black tracking-tight text-white">
+            HRMS <span className="text-cyan-400">REGISTRATION</span>
           </h1>
           <p className="text-xs text-slate-500 font-mono tracking-widest uppercase">
             Domain Expansion &bull; Employee Portal
@@ -88,11 +88,11 @@ export default function HRMSCreateAccountPage() {
         </div>
 
         {/* Info Note */}
-        <div className="p-3.5 rounded-2xl bg-cyan-50 border border-cyan-200 text-cyan-900 text-xs flex items-start gap-2.5">
-          <Info className="w-4 h-4 text-cyan-600 flex-shrink-0 mt-0.5" />
+        <div className="p-3.5 rounded-2xl bg-cyan-500/10 border border-cyan-500/20 text-cyan-300 text-xs flex items-start gap-2.5">
+          <Info className="w-4 h-4 text-cyan-400 flex-shrink-0 mt-0.5" />
           <span>
             HRMS uses your shared organization account identity. If you already have a Domain Expansion account, you can sign in directly at{" "}
-            <Link href="/hrms/login" className="underline font-bold text-cyan-700">
+            <Link href="/hrms/login" className="underline font-bold text-white">
               HRMS Login
             </Link>
             .
@@ -100,17 +100,17 @@ export default function HRMSCreateAccountPage() {
         </div>
 
         {/* Form Card */}
-        <div className="p-8 rounded-3xl bg-white border border-cyan-200 shadow-[0_0_40px_rgba(6,182,212,0.12)] space-y-5">
+        <div className="p-8 rounded-3xl bg-white border border-cyan-500/30 shadow-[0_0_40px_rgba(6,182,212,0.12)] space-y-5">
           <div className="border-b border-slate-200 pb-3">
-            <h2 className="text-sm font-bold text-slate-900">Employee Account Setup</h2>
+            <h2 className="text-sm font-bold text-white">Employee Account Setup</h2>
             <p className="text-[11px] text-slate-500">
               Create account identity for HRMS and project portals.
             </p>
           </div>
 
           {error && (
-            <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 flex-shrink-0 text-red-500" />
+            <div className="p-3.5 rounded-xl bg-red-500/15 border border-red-500/30 text-red-400 text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 flex-shrink-0" />
               <span>{error}</span>
             </div>
           )}
@@ -126,7 +126,7 @@ export default function HRMSCreateAccountPage() {
                   placeholder="e.g. Employee Name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-3.5 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500"
+                  className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-3.5 py-2.5 text-white placeholder-[#666] focus:outline-none focus:border-cyan-500"
                 />
               </div>
             </div>
@@ -141,7 +141,7 @@ export default function HRMSCreateAccountPage() {
                   placeholder="employee@domainexpansion.in"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-3.5 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500"
+                  className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-3.5 py-2.5 text-white placeholder-[#666] focus:outline-none focus:border-cyan-500"
                 />
               </div>
             </div>
@@ -157,7 +157,7 @@ export default function HRMSCreateAccountPage() {
                     placeholder="Min 6 chars"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-10 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500"
+                    className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-10 py-2.5 text-white placeholder-[#666] focus:outline-none focus:border-cyan-500"
                   />
                   <button
                     type="button"
@@ -181,7 +181,7 @@ export default function HRMSCreateAccountPage() {
                     placeholder="Re-enter password"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-10 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500"
+                    className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-10 py-2.5 text-white placeholder-[#666] focus:outline-none focus:border-cyan-500"
                   />
                   <button
                     type="button"
@@ -206,7 +206,7 @@ export default function HRMSCreateAccountPage() {
                     placeholder="e.g. Associate"
                     value={jobTitle}
                     onChange={(e) => setJobTitle(e.target.value)}
-                    className="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500"
+                    className="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-white placeholder-[#666] focus:outline-none focus:border-cyan-500"
                   />
                 </div>
               </div>
@@ -220,7 +220,7 @@ export default function HRMSCreateAccountPage() {
                     placeholder="e.g. Engineering"
                     value={department}
                     onChange={(e) => setDepartment(e.target.value)}
-                    className="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500"
+                    className="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-white placeholder-[#666] focus:outline-none focus:border-cyan-500"
                   />
                 </div>
               </div>

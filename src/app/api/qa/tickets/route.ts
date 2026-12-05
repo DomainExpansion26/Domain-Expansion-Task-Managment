@@ -95,26 +95,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: false, error: { code: "NOT_FOUND", message: "Project not found" } }, { status: 404 });
     }
 
-    const existingTickets = await prisma.qATicket.findMany({
-      where: { projectId },
-      select: { ticketKey: true },
-    });
-    const keyPrefix = `${project.key}-QA-`;
-    let maxTicketNum = 100;
-    for (const tk of existingTickets) {
-      if (tk.ticketKey.startsWith(keyPrefix)) {
-        const parsedNum = parseInt(tk.ticketKey.slice(keyPrefix.length), 10);
-        if (!isNaN(parsedNum) && parsedNum > maxTicketNum) {
-          maxTicketNum = parsedNum;
-        }
-      }
-    }
-    let nextTicketNum = maxTicketNum + 1;
-    let ticketKey = `${keyPrefix}${nextTicketNum}`;
-    while (await prisma.qATicket.findUnique({ where: { ticketKey } })) {
-      nextTicketNum += 1;
-      ticketKey = `${keyPrefix}${nextTicketNum}`;
-    }
+    const ticketCount = await prisma.qATicket.count({ where: { projectId } });
+    const ticketKey = `${project.key}-QA-${100 + ticketCount + 1}`;
 
     const ticket = await prisma.qATicket.create({
       data: {

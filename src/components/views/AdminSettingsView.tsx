@@ -150,7 +150,7 @@ export function AdminSettingsView({ currentUser }: AdminSettingsViewProps) {
     <div className="space-y-6 max-w-6xl mx-auto animate-fade-in">
       {/* Header */}
       <div>
-        <h1 className="text-xl font-black text-slate-900 tracking-tight flex items-center gap-2.5">
+        <h1 className="text-xl font-black text-white tracking-tight flex items-center gap-2.5">
           <Settings className="w-5 h-5 text-[#FF6200]" />
           <span>Platform Administration & Settings</span>
         </h1>
@@ -213,12 +213,12 @@ export function AdminSettingsView({ currentUser }: AdminSettingsViewProps) {
       {/* Tab 1: AI Providers */}
       {activeTab === "AI_PROVIDERS" && (
         <div className="space-y-4">
-          <div className="p-4 rounded-xl bg-purple-50 border border-purple-200 text-xs text-purple-900 flex items-center justify-between">
+          <div className="p-4 rounded-xl bg-purple-950/20 border border-purple-500/30 text-xs text-purple-200 flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <Bot className="w-5 h-5 text-purple-600" />
+              <Bot className="w-5 h-5 text-purple-400" />
               <div>
                 <div className="font-bold">Multi-Provider Intelligent Router</div>
-                <div className="text-[11px] text-purple-700 mt-0.5">
+                <div className="text-[11px] text-purple-300/80 mt-0.5">
                   Connect live API keys for OpenAI, Anthropic, Gemini, or OpenRouter. DX AI automatically falls back to our local smart engine if keys are unset.
                 </div>
               </div>
@@ -229,8 +229,8 @@ export function AdminSettingsView({ currentUser }: AdminSettingsViewProps) {
             <div
               className={`p-3.5 rounded-xl border text-xs flex items-center gap-2 animate-fade-in ${
                 testResult.success
-                  ? "bg-emerald-50 border-emerald-200 text-emerald-800"
-                  : "bg-red-50 border-red-200 text-red-800"
+                  ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-300"
+                  : "bg-red-500/15 border-red-500/30 text-red-300"
               }`}
             >
               <CheckCircle2 className="w-4 h-4" />
@@ -247,29 +247,29 @@ export function AdminSettingsView({ currentUser }: AdminSettingsViewProps) {
                 <div>
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2.5">
-                      <div className="p-2 rounded-lg bg-slate-50 border border-slate-200 text-[#FF6200] font-mono text-xs font-bold">
+                      <div className="p-2 rounded-lg bg-white border border-slate-200 text-[#FF8C42] font-mono text-xs font-bold">
                         {p.provider}
                       </div>
                       <div>
-                        <div className="text-xs font-bold text-slate-900">{p.provider} Gateway</div>
+                        <div className="text-xs font-bold text-white">{p.provider} Gateway</div>
                         <div className="text-[10px] text-slate-500 font-mono">Model: {p.defaultModel}</div>
                       </div>
                     </div>
 
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
                       Enabled
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2 text-[11px] text-slate-500 mt-4 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                  <div className="grid grid-cols-2 gap-2 text-[11px] text-slate-500 mt-4 bg-white p-3 rounded-xl border border-slate-200">
                     <div>
-                      Budget: <span className="text-slate-900 font-mono font-bold">${p.monthlyBudget}/mo</span>
+                      Budget: <span className="text-white font-mono font-bold">${p.monthlyBudget}/mo</span>
                     </div>
                     <div>
-                      Spent: <span className="text-[#FF6200] font-mono font-bold">${p.currentUsageCost}</span>
+                      Spent: <span className="text-[#FF8C42] font-mono font-bold">${p.currentUsageCost}</span>
                     </div>
                     <div className="col-span-2 truncate">
-                      API Key: <span className="text-slate-600 font-mono">{p.apiKeyEncrypted || "Configured in Environment"}</span>
+                      API Key: <span className="text-slate-500 font-mono">{p.apiKeyEncrypted || "Configured in Environment"}</span>
                     </div>
                   </div>
                 </div>
@@ -278,7 +278,7 @@ export function AdminSettingsView({ currentUser }: AdminSettingsViewProps) {
                   <button
                     onClick={() => handleTestConnection(p.provider, p.defaultModel)}
                     disabled={testingProvider === p.provider}
-                    className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-xs font-semibold text-slate-800 transition-colors"
+                    className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg bg-[#252525] hover:bg-[#303030] text-xs font-semibold text-white transition-colors"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${testingProvider === p.provider ? "animate-spin" : ""}`} />
                     <span>{testingProvider === p.provider ? "Testing..." : "Test Connection"}</span>
@@ -290,7 +290,7 @@ export function AdminSettingsView({ currentUser }: AdminSettingsViewProps) {
                       setModelInput(p.defaultModel);
                       setBudgetInput(p.monthlyBudget);
                     }}
-                    className="px-4 py-2 rounded-lg bg-[#FF6200] hover:bg-[#e05600] text-xs font-bold text-white transition-colors"
+                    className="px-4 py-2 rounded-lg bg-[#FF6200] hover:bg-[#FF8C42] text-xs font-bold text-white transition-colors"
                   >
                     Configure
                   </button>
@@ -307,37 +307,37 @@ export function AdminSettingsView({ currentUser }: AdminSettingsViewProps) {
           <div className="grid grid-cols-3 gap-4">
             <div className="p-4 rounded-xl bg-white border border-slate-200">
               <div className="text-[11px] text-slate-500 font-mono uppercase">Total Requests</div>
-              <div className="text-2xl font-black text-slate-900 mt-1">{usageData.metrics?.totalRequests || 0}</div>
+              <div className="text-2xl font-black text-white mt-1">{usageData.metrics?.totalRequests || 0}</div>
             </div>
             <div className="p-4 rounded-xl bg-white border border-slate-200">
               <div className="text-[11px] text-slate-500 font-mono uppercase">Tokens Processed</div>
-              <div className="text-2xl font-black text-purple-600 mt-1">{usageData.metrics?.totalTokens || 0}</div>
+              <div className="text-2xl font-black text-purple-400 mt-1">{usageData.metrics?.totalTokens || 0}</div>
             </div>
             <div className="p-4 rounded-xl bg-white border border-slate-200">
               <div className="text-[11px] text-slate-500 font-mono uppercase">Total Spend (Est.)</div>
-              <div className="text-2xl font-black text-[#FF6200] mt-1">${usageData.metrics?.totalCost || 0}</div>
+              <div className="text-2xl font-black text-[#FF8C42] mt-1">${usageData.metrics?.totalCost || 0}</div>
             </div>
           </div>
 
           <div className="rounded-2xl bg-white border border-slate-200 overflow-hidden">
-            <div className="px-5 py-3 border-b border-slate-200 bg-slate-50 font-bold text-xs text-slate-900">
+            <div className="px-5 py-3 border-b border-slate-200 bg-white font-bold text-xs text-white">
               Recent AI Interactions & Tool Executions
             </div>
-            <div className="divide-y divide-slate-200 text-xs">
+            <div className="divide-y divide-[#2E2E2E]/60 text-xs">
               {usageData.usages.map((u) => (
-                <div key={u.id} className="p-3.5 flex items-center justify-between hover:bg-slate-50">
+                <div key={u.id} className="p-3.5 flex items-center justify-between hover:bg-white/40">
                   <div className="space-y-1">
-                    <div className="font-semibold text-slate-900">{u.promptSummary}</div>
+                    <div className="font-semibold text-white">{u.promptSummary}</div>
                     <div className="text-[10px] text-slate-500 flex items-center gap-2">
                       <span>User: {u.user?.name}</span>
                       <span>&bull;</span>
-                      <span className="font-mono text-purple-600">{u.provider} ({u.model})</span>
+                      <span className="font-mono text-purple-400">{u.provider} ({u.model})</span>
                       <span>&bull;</span>
                       <span>Latency: {u.durationMs}ms</span>
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className="font-mono font-bold text-[#FF6200]">{u.totalTokens} tokens</div>
+                    <div className="font-mono font-bold text-[#FF8C42]">{u.totalTokens} tokens</div>
                     <div className="text-[10px] text-slate-500">{formatDateTime(u.createdAt)}</div>
                   </div>
                 </div>
@@ -350,18 +350,18 @@ export function AdminSettingsView({ currentUser }: AdminSettingsViewProps) {
       {/* Tab 3: Automations */}
       {activeTab === "AUTOMATIONS" && (
         <div className="space-y-4">
-          <div className="rounded-2xl bg-white border border-slate-200 divide-y divide-slate-200">
+          <div className="rounded-2xl bg-white border border-slate-200 divide-y divide-[#2E2E2E]/60">
             {automations.map((rule) => (
               <div key={rule.id} className="p-4 flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-lg bg-amber-50 text-amber-600 border border-amber-200">
+                  <div className="p-2 rounded-lg bg-amber-500/15 text-amber-400 border border-amber-500/30">
                     <Zap className="w-4 h-4" />
                   </div>
                   <div>
-                    <div className="text-xs font-bold text-slate-900">{rule.name}</div>
+                    <div className="text-xs font-bold text-white">{rule.name}</div>
                     <div className="text-[11px] text-slate-500 font-mono mt-0.5">
-                      Trigger: <span className="text-[#FF6200]">{rule.triggerType}</span> &rarr; Action:{" "}
-                      <span className="text-emerald-600">{rule.actionType}</span>
+                      Trigger: <span className="text-[#FF8C42]">{rule.triggerType}</span> &rarr; Action:{" "}
+                      <span className="text-emerald-400">{rule.actionType}</span>
                     </div>
                   </div>
                 </div>
@@ -370,8 +370,8 @@ export function AdminSettingsView({ currentUser }: AdminSettingsViewProps) {
                   onClick={() => handleToggleAutomation(rule.id, rule.isEnabled)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold font-mono transition-colors ${
                     rule.isEnabled
-                      ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                      : "bg-slate-100 text-slate-600 border border-slate-200"
+                      ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
+                      : "bg-[#252525] text-slate-500"
                   }`}
                 >
                   {rule.isEnabled ? "ACTIVE" : "DISABLED"}
@@ -386,7 +386,7 @@ export function AdminSettingsView({ currentUser }: AdminSettingsViewProps) {
       {activeTab === "PERMISSIONS" && (
         <div className="rounded-2xl bg-white border border-slate-200 overflow-hidden">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 font-mono text-[10px] uppercase">
+            <thead className="bg-white border-b border-slate-200 text-slate-500 font-mono text-[10px] uppercase">
               <tr>
                 <th className="p-3.5">Permission Scope</th>
                 <th className="p-3.5 text-center">Super Admin</th>
@@ -394,36 +394,36 @@ export function AdminSettingsView({ currentUser }: AdminSettingsViewProps) {
                 <th className="p-3.5 text-center">Team Member</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200 text-slate-600">
+            <tbody className="divide-y divide-[#2E2E2E]/60 text-slate-600">
               <tr>
-                <td className="p-3.5 font-medium text-slate-900">Create & Delete Projects</td>
-                <td className="p-3.5 text-center text-emerald-600 font-bold">&check;</td>
-                <td className="p-3.5 text-center text-emerald-600 font-bold">&check;</td>
-                <td className="p-3.5 text-center text-slate-400">&mdash;</td>
+                <td className="p-3.5 font-medium text-white">Create & Delete Projects</td>
+                <td className="p-3.5 text-center text-emerald-400 font-bold">&check;</td>
+                <td className="p-3.5 text-center text-emerald-400 font-bold">&check;</td>
+                <td className="p-3.5 text-center text-slate-500">&mdash;</td>
               </tr>
               <tr>
-                <td className="p-3.5 font-medium text-slate-900">Invite & Manage Users</td>
-                <td className="p-3.5 text-center text-emerald-600 font-bold">&check;</td>
-                <td className="p-3.5 text-center text-emerald-600 font-bold">&check;</td>
-                <td className="p-3.5 text-center text-slate-400">&mdash;</td>
+                <td className="p-3.5 font-medium text-white">Invite & Manage Users</td>
+                <td className="p-3.5 text-center text-emerald-400 font-bold">&check;</td>
+                <td className="p-3.5 text-center text-emerald-400 font-bold">&check;</td>
+                <td className="p-3.5 text-center text-slate-500">&mdash;</td>
               </tr>
               <tr>
-                <td className="p-3.5 font-medium text-slate-900">Manage Sprints & Backlog</td>
-                <td className="p-3.5 text-center text-emerald-600 font-bold">&check;</td>
-                <td className="p-3.5 text-center text-emerald-600 font-bold">&check;</td>
-                <td className="p-3.5 text-center text-slate-400">&mdash;</td>
+                <td className="p-3.5 font-medium text-white">Manage Sprints & Backlog</td>
+                <td className="p-3.5 text-center text-emerald-400 font-bold">&check;</td>
+                <td className="p-3.5 text-center text-emerald-400 font-bold">&check;</td>
+                <td className="p-3.5 text-center text-slate-500">&mdash;</td>
               </tr>
               <tr>
-                <td className="p-3.5 font-medium text-slate-900">Create & Update Tasks</td>
-                <td className="p-3.5 text-center text-emerald-600 font-bold">&check;</td>
-                <td className="p-3.5 text-center text-emerald-600 font-bold">&check;</td>
-                <td className="p-3.5 text-center text-emerald-600 font-bold">&check;</td>
+                <td className="p-3.5 font-medium text-white">Create & Update Tasks</td>
+                <td className="p-3.5 text-center text-emerald-400 font-bold">&check;</td>
+                <td className="p-3.5 text-center text-emerald-400 font-bold">&check;</td>
+                <td className="p-3.5 text-center text-emerald-400 font-bold">&check;</td>
               </tr>
               <tr>
-                <td className="p-3.5 font-medium text-slate-900">Configure AI Gateways & Keys</td>
-                <td className="p-3.5 text-center text-emerald-600 font-bold">&check;</td>
-                <td className="p-3.5 text-center text-slate-400">&mdash;</td>
-                <td className="p-3.5 text-center text-slate-400">&mdash;</td>
+                <td className="p-3.5 font-medium text-white">Configure AI Gateways & Keys</td>
+                <td className="p-3.5 text-center text-emerald-400 font-bold">&check;</td>
+                <td className="p-3.5 text-center text-slate-500">&mdash;</td>
+                <td className="p-3.5 text-center text-slate-500">&mdash;</td>
               </tr>
             </tbody>
           </table>
@@ -435,7 +435,7 @@ export function AdminSettingsView({ currentUser }: AdminSettingsViewProps) {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-md animate-fade-in">
           <div className="relative w-full max-w-md bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden">
             <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-white">
-              <h2 className="text-sm font-bold text-slate-900">Configure {editingProvider.provider}</h2>
+              <h2 className="text-sm font-bold text-white">Configure {editingProvider.provider}</h2>
               <button
                 onClick={() => setEditingProvider(null)}
                 className="p-1 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-900"
@@ -453,7 +453,7 @@ export function AdminSettingsView({ currentUser }: AdminSettingsViewProps) {
                     placeholder="sk-... (Leave empty to keep existing)"
                     value={apiKeyInput}
                     onChange={(e) => setApiKeyInput(e.target.value)}
-                    className="w-full bg-white border border-slate-200 rounded-lg pl-3 pr-9 py-2 text-slate-900 font-mono focus:outline-none focus:border-[#FF6200]"
+                    className="w-full bg-white border border-slate-200 rounded-lg pl-3 pr-9 py-2 text-white font-mono focus:outline-none focus:border-[#FF6200]"
                   />
                   <button
                     type="button"
@@ -474,7 +474,7 @@ export function AdminSettingsView({ currentUser }: AdminSettingsViewProps) {
                   placeholder="e.g. gpt-4o or claude-3-5-sonnet-20241022"
                   value={modelInput}
                   onChange={(e) => setModelInput(e.target.value)}
-                  className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 font-mono focus:outline-none focus:border-[#FF6200]"
+                  className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-white font-mono focus:outline-none focus:border-[#FF6200]"
                 />
               </div>
 
@@ -484,7 +484,7 @@ export function AdminSettingsView({ currentUser }: AdminSettingsViewProps) {
                   type="number"
                   value={budgetInput}
                   onChange={(e) => setBudgetInput(Number(e.target.value))}
-                  className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-slate-900 font-mono focus:outline-none focus:border-[#FF6200]"
+                  className="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-white font-mono focus:outline-none focus:border-[#FF6200]"
                 />
               </div>
 

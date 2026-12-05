@@ -78,8 +78,8 @@ export default function HRMSSuperAdminCreateAccountPage() {
           <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-gradient-to-tr from-pink-600 to-rose-600 text-white shadow-[0_0_25px_rgba(236,72,153,0.4)] mb-2">
             <Building2 className="w-6 h-6" />
           </div>
-          <h1 className="text-2xl font-black tracking-tight text-slate-900">
-            HRMS <span className="text-pink-600">SUPER ADMIN</span>
+          <h1 className="text-2xl font-black tracking-tight text-white">
+            HRMS <span className="text-pink-500">SUPER ADMIN</span>
           </h1>
           <p className="text-xs text-slate-500 font-mono tracking-widest uppercase">
             Initial Administrative Account Setup
@@ -87,17 +87,17 @@ export default function HRMSSuperAdminCreateAccountPage() {
         </div>
 
         {/* Card */}
-        <div className="p-8 rounded-3xl bg-white border border-pink-200 shadow-[0_0_40px_rgba(236,72,153,0.12)] space-y-5">
+        <div className="p-8 rounded-3xl bg-white border border-pink-500/30 shadow-[0_0_40px_rgba(236,72,153,0.15)] space-y-5">
           <div className="border-b border-slate-200 pb-3">
-            <h2 className="text-sm font-bold text-slate-900">Create HRMS Super Admin</h2>
+            <h2 className="text-sm font-bold text-white">Create HRMS Super Admin</h2>
             <p className="text-[11px] text-slate-500">
               Setup HR control center administrator credentials.
             </p>
           </div>
 
           {error && (
-            <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 flex-shrink-0 text-red-500" />
+            <div className="p-3.5 rounded-xl bg-red-500/15 border border-red-500/30 text-red-400 text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 flex-shrink-0" />
               <span>{error}</span>
             </div>
           )}
@@ -113,7 +113,7 @@ export default function HRMSSuperAdminCreateAccountPage() {
                   placeholder="e.g. HR Director"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-3.5 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-pink-500"
+                  className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-3.5 py-2.5 text-white placeholder-[#666] focus:outline-none focus:border-pink-500"
                 />
               </div>
             </div>
@@ -121,7 +121,7 @@ export default function HRMSSuperAdminCreateAccountPage() {
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <label className="block text-slate-700 font-semibold">HRMS Super Admin Email *</label>
-                <span className="text-[10px] text-pink-600 font-mono">Configured Default</span>
+                <span className="text-[10px] text-pink-400 font-mono">Configured Default</span>
               </div>
               <div className="relative">
                 <Mail className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -131,7 +131,7 @@ export default function HRMSSuperAdminCreateAccountPage() {
                   placeholder="hrms.admin@domainexpansion.in"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-3.5 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-pink-500"
+                  className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-3.5 py-2.5 text-white placeholder-[#666] focus:outline-none focus:border-pink-500"
                 />
               </div>
             </div>
@@ -146,7 +146,7 @@ export default function HRMSSuperAdminCreateAccountPage() {
                   placeholder="Min 6 characters"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-10 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-pink-500"
+                  className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-10 py-2.5 text-white placeholder-[#666] focus:outline-none focus:border-pink-500"
                 />
                 <button
                   type="button"
@@ -170,7 +170,7 @@ export default function HRMSSuperAdminCreateAccountPage() {
                   placeholder="Re-enter password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-10 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-pink-500"
+                  className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-10 py-2.5 text-white placeholder-[#666] focus:outline-none focus:border-pink-500"
                 />
                 <button
                   type="button"
