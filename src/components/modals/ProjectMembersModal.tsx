@@ -41,7 +41,7 @@ export function ProjectMembersModal({
 }: ProjectMembersModalProps) {
   const [members, setMembers] = useState<any[]>([]);
   const [availableUsers, setAvailableUsers] = useState<any[]>([]);
-  const [canManageMembersState, setCanManageMembersState] = useState<boolean>(canManage ?? true);
+  const [canManageMembersState, setCanManageMembersState] = useState<boolean>(Boolean(canManage));
   const [selectedAddUserId, setSelectedAddUserId] = useState<string>("");
   const [selectedAddRole, setSelectedAddRole] = useState<ProjectRole>("DEVELOPER");
   const [loading, setLoading] = useState(false);
@@ -75,7 +75,7 @@ export function ProjectMembersModal({
 
   useEffect(() => {
     if (isOpen && projectId) {
-      setCanManageMembersState(canManage ?? true);
+      setCanManageMembersState(Boolean(canManage));
       fetchProjectMembers();
       setSelectedAddUserId("");
       setSelectedAddRole("DEVELOPER");
@@ -84,7 +84,7 @@ export function ProjectMembersModal({
     }
   }, [isOpen, projectId, canManage]);
 
-  const effectiveCanManage = canManage || canManageMembersState;
+  const effectiveCanManage = canManageMembersState;
 
   if (!isOpen) return null;
 

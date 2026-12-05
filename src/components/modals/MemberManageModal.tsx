@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { X, Shield, Key, UserCheck, AlertCircle, Building2, Briefcase, Trash2, Eye, EyeOff, Calendar, FileCheck, FolderPlus } from "lucide-react";
 
 interface MemberManageModalProps {
@@ -41,6 +41,26 @@ export function MemberManageModal({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (member) {
+      setName(member.name || "");
+      setEmail(member.email || "");
+      setRole(member.role || "MEMBER");
+      setJobTitle(member.jobTitle || "");
+      setDepartment(member.department || "");
+      setManagerId(member.manager?.id || member.managerId || "");
+      setTeamLeadId(member.teamLead?.id || member.teamLeadId || "");
+      setAccountStatus(member.accountStatus || (member.isActive ? "ACTIVE" : "SUSPENDED"));
+      setJoiningDate(member.joiningDate ? new Date(member.joiningDate).toISOString().split("T")[0] : "");
+      setNdaAccepted(member.ndaAccepted ?? false);
+      setCanCreateProject(member.role === "SUPER_ADMIN" ? true : Boolean(member.canCreateProject));
+      setNewPassword("");
+      setShowNewPassword(false);
+      setError(null);
+      setSuccessMsg(null);
+    }
+  }, [member, isOpen]);
 
   if (!isOpen || !member) return null;
 

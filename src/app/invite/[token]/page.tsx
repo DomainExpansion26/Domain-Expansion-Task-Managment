@@ -89,7 +89,7 @@ export default function InviteAcceptPage() {
           <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#FF6200] to-[#FF8C42] text-white shadow-[0_0_25px_rgba(255,98,0,0.4)] mb-2">
             <span className="font-extrabold text-xl">DX</span>
           </div>
-          <h1 className="text-2xl font-black tracking-tight text-white">
+          <h1 className="text-2xl font-black tracking-tight text-slate-900">
             DOMAIN <span className="text-[#FF6200]">EXPANSION</span>
           </h1>
           <p className="text-xs text-slate-500 font-mono tracking-widest uppercase">
@@ -99,18 +99,18 @@ export default function InviteAcceptPage() {
 
         <div className="p-8 rounded-3xl bg-white border border-slate-200 shadow-2xl space-y-5">
           {error && (
-            <div className="p-3.5 rounded-xl bg-red-500/15 border border-red-500/30 text-red-400 text-xs flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 flex-shrink-0" />
+            <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 flex-shrink-0 text-red-500" />
               <span>{error}</span>
             </div>
           )}
 
           {invitation && (
             <form onSubmit={handleSubmit} className="space-y-4 text-xs">
-              <div className="p-3.5 rounded-xl bg-white border border-slate-200 text-slate-700">
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700">
                 You have been invited to join as{" "}
-                <span className="text-[#FF8C42] font-bold font-mono">{invitation.role}</span> by{" "}
-                <span className="text-white font-semibold">{invitation.invitedBy}</span>.
+                <span className="text-[#FF6200] font-bold font-mono">{invitation.role}</span> by{" "}
+                <span className="text-slate-900 font-semibold">{invitation.invitedBy}</span>.
               </div>
 
               <div>
@@ -119,7 +119,7 @@ export default function InviteAcceptPage() {
                   type="text"
                   disabled
                   value={invitation.email}
-                  className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-500 font-mono"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-600 font-mono"
                 />
               </div>
 
@@ -132,7 +132,7 @@ export default function InviteAcceptPage() {
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-3.5 py-2.5 text-white focus:outline-none focus:border-[#FF6200]/60"
+                    className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-3.5 py-2.5 text-slate-900 focus:outline-none focus:border-[#FF6200]/60"
                   />
                 </div>
               </div>
@@ -147,7 +147,7 @@ export default function InviteAcceptPage() {
                     placeholder="Min 6 characters"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-10 py-2.5 text-white focus:outline-none focus:border-[#FF6200]/60"
+                    className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-10 py-2.5 text-slate-900 focus:outline-none focus:border-[#FF6200]/60"
                   />
                   <button
                     type="button"
@@ -169,7 +169,7 @@ export default function InviteAcceptPage() {
                     placeholder="e.g. Software Engineer"
                     value={jobTitle}
                     onChange={(e) => setJobTitle(e.target.value)}
-                    className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#FF6200]/60"
+                    className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:border-[#FF6200]/60"
                   />
                 </div>
 
@@ -180,7 +180,7 @@ export default function InviteAcceptPage() {
                     placeholder="e.g. Engineering"
                     value={department}
                     onChange={(e) => setDepartment(e.target.value)}
-                    className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-[#FF6200]/60"
+                    className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:border-[#FF6200]/60"
                   />
                 </div>
               </div>

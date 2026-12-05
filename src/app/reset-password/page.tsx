@@ -34,6 +34,7 @@ function ResetPasswordForm() {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [requestNotice, setRequestNotice] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
 
   useEffect(() => {
@@ -74,10 +75,14 @@ function ResetPasswordForm() {
       });
 
       const json = await res.json();
-      if (json.success && (json.token || json.devToken)) {
-        setActiveToken(json.token || json.devToken);
+      if (json.success) {
+        setRequestNotice(
+          json.message ||
+            "If an account with that email exists, a password reset link and token have been sent to your inbox."
+        );
+        setIsManualTokenMode(true);
       } else {
-        setError(json.error?.message || "Could not find an active account with that email.");
+        setError(json.error?.message || "Failed to process password reset request.");
       }
     } catch {
       setError("Network error occurred. Please try again.");
@@ -179,6 +184,13 @@ function ResetPasswordForm() {
           <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
             <AlertCircle className="w-4 h-4 flex-shrink-0" />
             <span>{error}</span>
+          </div>
+        )}
+
+        {requestNotice && (
+          <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 flex-shrink-0 text-emerald-600" />
+            <span>{requestNotice}</span>
           </div>
         )}
 

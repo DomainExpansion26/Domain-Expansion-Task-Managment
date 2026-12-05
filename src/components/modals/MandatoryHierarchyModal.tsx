@@ -103,7 +103,7 @@ export function MandatoryHierarchyModal({
 
       const json = await res.json();
       if (json.success) {
-        onSaved(json.data);
+        onSaved(json.data?.user || json.data);
       } else {
         setError(json.error?.message || "Failed to save hierarchy assignment");
       }

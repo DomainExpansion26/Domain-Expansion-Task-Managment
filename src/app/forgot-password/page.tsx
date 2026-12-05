@@ -13,10 +13,7 @@ import {
   Lock,
   Eye,
   EyeOff,
-  ExternalLink,
   ShieldCheck,
-  Copy,
-  Check,
 } from "lucide-react";
 
 function ForgotPasswordForm() {
@@ -28,9 +25,8 @@ function ForgotPasswordForm() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
-  const [resetToken, setResetToken] = useState<string | null>(null);
-  const [resetUrl, setResetUrl] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [resetToken, setResetToken] = useState<string>("");
 
   // In-line reset form states
   const [newPassword, setNewPassword] = useState("");
@@ -74,11 +70,10 @@ function ForgotPasswordForm() {
       const json = await res.json();
       if (json.success) {
         setSuccess(true);
-        const token = json.token || json.devToken || null;
-        setResetToken(token);
-        if (token) {
-          setResetUrl(`/reset-password?token=${token}&portal=${portalParam}`);
-        }
+        setStatusMessage(
+          json.message ||
+            "If an account with that email exists, a password reset link has been sent to your inbox."
+        );
       } else {
         setError(json.error?.message || "Failed to process password reset request.");
       }
@@ -91,8 +86,8 @@ function ForgotPasswordForm() {
 
   const handleInlineReset = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!resetToken) {
-      setResetError("Reset token is missing. Please request a new link.");
+    if (!resetToken.trim()) {
+      setResetError("Please paste the reset token from your email.");
       return;
     }
 
@@ -113,7 +108,7 @@ function ForgotPasswordForm() {
       const res = await fetch("/api/auth/reset-password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token: resetToken, newPassword }),
+        body: JSON.stringify({ token: resetToken.trim(), newPassword }),
       });
 
       const json = await res.json();
@@ -127,14 +122,6 @@ function ForgotPasswordForm() {
     } finally {
       setResetLoading(false);
     }
-  };
-
-  const handleCopyLink = () => {
-    if (!resetUrl) return;
-    const fullUrl = `${window.location.origin}${resetUrl}`;
-    navigator.clipboard.writeText(fullUrl);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2500);
   };
 
   // If password was reset successfully
@@ -181,133 +168,124 @@ function ForgotPasswordForm() {
           <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs space-y-2">
             <div className="flex items-center gap-2 font-bold text-sm text-emerald-700">
               <CheckCircle2 className="w-5 h-5 flex-shrink-0" />
-              <span>Password Reset Ready for {email}</span>
+              <span>Check Your Email Inbox</span>
             </div>
             <p className="leading-relaxed text-slate-700">
-              A secure password reset authorization token has been generated. You can proceed directly to create your new password below.
+              {statusMessage}
+            </p>
+            <p className="text-[11px] text-slate-500">
+              Open the reset link in your email or paste the security token below to set a new password.
             </p>
           </div>
 
-          {/* Direct Reset Action Buttons */}
-          {resetUrl && (
-            <div className="space-y-2 pt-1">
-              <Link
-                href={resetUrl}
-                className="w-full py-3 rounded-xl bg-[#FF6200] hover:bg-[#e05600] text-white text-xs font-bold transition-all shadow-md shadow-[#FF6200]/20 flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <span>Proceed to Dedicated Reset Page</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
+          <div className="space-y-2 pt-1">
+            <Link
+              href={`/reset-password?portal=${portalParam}`}
+              className="w-full py-3 rounded-xl bg-[#FF6200] hover:bg-[#e05600] text-white text-xs font-bold transition-all shadow-md shadow-[#FF6200]/20 flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <span>Enter Reset Token Manually</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+
+          <div className="mt-4 pt-4 border-t border-slate-200 space-y-3">
+            <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
+              <ShieldCheck className="w-4 h-4 text-[#FF6200]" />
+              <span>Or Complete Password Reset Here:</span>
+            </div>
+
+            {resetError && (
+              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 flex-shrink-0 text-red-500" />
+                <span>{resetError}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleInlineReset} className="space-y-3 text-xs">
+              <div>
+                <label className="block text-slate-700 font-semibold mb-1">Reset Token</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="Paste the security token from your email"
+                  value={resetToken}
+                  onChange={(e) => setResetToken(e.target.value)}
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-slate-900 placeholder:text-slate-400 font-mono text-[11px] focus:bg-white focus:outline-none focus:border-[#FF6200]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-slate-700 font-semibold mb-1">New Password</label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    required
+                    minLength={6}
+                    placeholder="Enter new password (min. 6 chars)"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-10 py-2.5 text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#FF6200]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-slate-700 font-semibold mb-1">Confirm New Password</label>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type={showConfirmPassword ? "text" : "password"}
+                    required
+                    minLength={6}
+                    placeholder="Confirm new password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-10 py-2.5 text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#FF6200]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
+                  >
+                    {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
 
               <button
-                type="button"
-                onClick={handleCopyLink}
-                className="w-full py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                type="submit"
+                disabled={resetLoading}
+                className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs tracking-wide transition-all shadow-sm flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
               >
-                {copied ? (
+                {resetLoading ? (
                   <>
-                    <Check className="w-4 h-4 text-emerald-600" />
-                    <span className="text-emerald-700 font-bold">Reset Link Copied to Clipboard!</span>
+                    <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    <span>Updating Password...</span>
                   </>
                 ) : (
                   <>
-                    <Copy className="w-3.5 h-3.5 text-slate-500" />
-                    <span>Copy Reset Link</span>
+                    <ShieldCheck className="w-4 h-4 text-emerald-400" />
+                    <span>Save New Password &amp; Finish</span>
                   </>
                 )}
               </button>
-            </div>
-          )}
-
-          {/* In-Line Direct Password Reset Form */}
-          {resetToken && (
-            <div className="mt-4 pt-4 border-t border-slate-200 space-y-3">
-              <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
-                <ShieldCheck className="w-4 h-4 text-[#FF6200]" />
-                <span>Or Set New Password Right Now:</span>
-              </div>
-
-              {resetError && (
-                <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4 flex-shrink-0 text-red-500" />
-                  <span>{resetError}</span>
-                </div>
-              )}
-
-              <form onSubmit={handleInlineReset} className="space-y-3 text-xs">
-                <div>
-                  <label className="block text-slate-700 font-semibold mb-1">New Password</label>
-                  <div className="relative">
-                    <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                    <input
-                      type={showPassword ? "text" : "password"}
-                      required
-                      minLength={6}
-                      placeholder="Enter new password (min. 6 chars)"
-                      value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-10 py-2.5 text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#FF6200]"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
-                    >
-                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-slate-700 font-semibold mb-1">Confirm New Password</label>
-                  <div className="relative">
-                    <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                    <input
-                      type={showConfirmPassword ? "text" : "password"}
-                      required
-                      minLength={6}
-                      placeholder="Confirm new password"
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-10 py-2.5 text-slate-900 placeholder:text-slate-400 focus:bg-white focus:outline-none focus:border-[#FF6200]"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
-                    >
-                      {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={resetLoading}
-                  className="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs tracking-wide transition-all shadow-sm flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
-                >
-                  {resetLoading ? (
-                    <>
-                      <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                      <span>Updating Password...</span>
-                    </>
-                  ) : (
-                    <>
-                      <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                      <span>Save New Password &amp; Finish</span>
-                    </>
-                  )}
-                </button>
-              </form>
-            </div>
-          )}
+            </form>
+          </div>
 
           <div className="pt-2 flex justify-between items-center text-xs border-t border-slate-100">
             <button
               onClick={() => {
                 setSuccess(false);
-                setResetToken(null);
-                setResetUrl(null);
+                setStatusMessage(null);
+                setResetToken("");
                 setNewPassword("");
                 setConfirmPassword("");
                 setResetError(null);

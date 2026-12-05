@@ -1,5 +1,14 @@
 [
   {
+    "id": "bk_1796232177422",
+    "filename": "backup-2026-12-02T17-22-07-048Z-pre-fix-verified.json",
+    "timestamp": "2026-12-02T17:22:11.742Z",
+    "tag": "pre-fix-verified",
+    "totalRecords": 3327,
+    "modelsCount": 54,
+    "sizeBytes": 1846930
+  },
+  {
     "id": "bk_1790269631636",
     "filename": "backup-2026-09-24T17-06-38-296Z-baseline.json",
     "timestamp": "2026-09-24T17:06:38.299Z",

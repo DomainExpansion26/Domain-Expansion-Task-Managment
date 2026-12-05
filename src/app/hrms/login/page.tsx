@@ -118,35 +118,35 @@ function HRMSLoginForm() {
             <Clock className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-sm font-bold text-white">HRMS Employee Authentication</h2>
+            <h2 className="text-sm font-bold text-slate-900">HRMS Employee Authentication</h2>
             <p className="text-[11px] text-slate-500">Workforce, attendance & leave portal</p>
           </div>
         </div>
       </div>
 
       {registered && (
-        <div className="p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+        <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 flex-shrink-0 text-emerald-600" />
           <span>Account created! Sign in below. Note: HRMS access requires employee activation.</span>
         </div>
       )}
 
       {/* HRMS Unactivated state (Requirement #6) */}
       {notActivated && (
-        <div className="p-4 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs space-y-2">
-          <div className="flex items-center gap-2 font-bold text-amber-200">
-            <ShieldAlert className="w-4 h-4 text-amber-400 flex-shrink-0" />
+        <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs space-y-2">
+          <div className="flex items-center gap-2 font-bold text-amber-800">
+            <ShieldAlert className="w-4 h-4 text-amber-600 flex-shrink-0" />
             <span>HRMS Access Not Available</span>
           </div>
-          <p className="text-[11px] text-amber-300/90 leading-relaxed">
+          <p className="text-[11px] text-amber-800 leading-relaxed">
             Your organization account has not yet been activated as an employee in HRMS. Please contact your administrator to activate your HRMS employee record.
           </p>
         </div>
       )}
 
       {error && (
-        <div className="p-3.5 rounded-xl bg-red-500/15 border border-red-500/30 text-red-400 text-xs flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 flex-shrink-0" />
+        <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 flex-shrink-0 text-red-500" />
           <span>{error}</span>
         </div>
       )}
@@ -162,7 +162,7 @@ function HRMSLoginForm() {
               placeholder="employee@domainexpansion.in"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-3.5 py-2.5 text-white placeholder-[#666] focus:outline-none focus:border-cyan-500"
+              className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-3.5 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500"
             />
           </div>
         </div>
@@ -172,7 +172,7 @@ function HRMSLoginForm() {
             <label className="text-slate-700 font-semibold">Password</label>
             <Link
               href="/forgot-password?portal=HRMS"
-              className="text-[11px] text-cyan-400 hover:underline font-semibold"
+              className="text-[11px] text-cyan-600 hover:underline font-semibold"
             >
               Forgot Password?
             </Link>
@@ -185,7 +185,7 @@ function HRMSLoginForm() {
               placeholder="••••••••••••"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-10 py-2.5 text-white placeholder-[#666] focus:outline-none focus:border-cyan-500"
+              className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-10 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-cyan-500"
             />
             <button
               type="button"
@@ -211,7 +211,7 @@ function HRMSLoginForm() {
 
       <div className="pt-3 border-t border-slate-200 flex items-center justify-between text-xs">
         <span className="text-slate-500">Don&apos;t have an identity yet?</span>
-        <Link href="/hrms/create-account" className="text-cyan-400 font-bold hover:underline flex items-center gap-1">
+        <Link href="/hrms/create-account" className="text-cyan-600 font-bold hover:underline flex items-center gap-1">
           <UserPlus className="w-3.5 h-3.5" />
           <span>Register Account</span>
         </Link>
@@ -222,7 +222,7 @@ function HRMSLoginForm() {
 
 export default function HRMSLoginPage() {
   return (
-    <div className="min-h-screen w-full flex items-center justify-center p-6 bg-white relative overflow-hidden">
+    <div className="min-h-screen w-full flex items-center justify-center p-6 bg-slate-50 relative overflow-hidden">
       {/* Background Glows */}
       <div className="absolute -top-40 left-1/4 w-[500px] h-[500px] bg-cyan-600/10 rounded-full blur-[140px] pointer-events-none" />
       <div className="absolute -bottom-40 right-1/4 w-[500px] h-[500px] bg-blue-600/10 rounded-full blur-[140px] pointer-events-none" />
@@ -233,8 +233,8 @@ export default function HRMSLoginPage() {
           <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-gradient-to-tr from-cyan-600 to-blue-600 text-white shadow-[0_0_25px_rgba(6,182,212,0.4)] mb-2">
             <Clock className="w-6 h-6" />
           </div>
-          <h1 className="text-2xl font-black tracking-tight text-white">
-            HRMS <span className="text-cyan-400">PORTAL</span>
+          <h1 className="text-2xl font-black tracking-tight text-slate-900">
+            HRMS <span className="text-cyan-600">PORTAL</span>
           </h1>
           <p className="text-xs text-slate-500 font-mono tracking-widest uppercase">
             Domain Expansion &bull; Employee & Attendance Suite
@@ -251,8 +251,8 @@ export default function HRMSLoginPage() {
           <HRMSLoginForm />
         </Suspense>
 
-        <div className="p-4 rounded-2xl bg-white/60 border border-slate-200 text-xs text-center space-y-2 text-slate-500">
-          <div className="font-semibold text-white/80">Other Portals:</div>
+        <div className="p-4 rounded-2xl bg-white border border-slate-200 text-xs text-center space-y-2 text-slate-600">
+          <div className="font-semibold text-slate-800">Other Portals:</div>
           <div className="flex items-center justify-center gap-4">
             <Link href="/login" className="hover:text-slate-900 underline">
               Main Dashboard

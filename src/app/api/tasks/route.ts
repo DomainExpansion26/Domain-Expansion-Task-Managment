@@ -148,34 +148,48 @@ export async function GET(request: NextRequest) {
       })
     );
 
-    // Fetch watchers & shares safely
+    // Fetch watchers & shares using typed Prisma models
     const taskIds = tasks.map((t) => t.id);
     let allWatchers: any[] = [];
     let allShares: any[] = [];
 
     if (taskIds.length > 0) {
-      try {
-        allWatchers = (await prisma.$queryRaw`
-          SELECT w.id, w."taskId", w."userId", u.name, u.email, u."avatarUrl", u.role
-          FROM "TaskWatcher" w
-          JOIN "User" u ON w."userId" = u.id
-          WHERE w."taskId" IN (${taskIds.join(",")})
-        `) as any[];
-      } catch {
-        allWatchers = [];
-      }
+      const [watcherRows, shareRows] = await Promise.all([
+        prisma.taskWatcher.findMany({
+          where: { taskId: { in: taskIds } },
+          include: {
+            user: { select: { id: true, name: true, email: true, avatarUrl: true, role: true } },
+          },
+        }),
+        prisma.taskShare.findMany({
+          where: { taskId: { in: taskIds } },
+          include: {
+            user: { select: { id: true, name: true, email: true, avatarUrl: true, role: true } },
+            sharedBy: { select: { name: true } },
+          },
+        }),
+      ]);
 
-      try {
-        allShares = (await prisma.$queryRaw`
-          SELECT s.id, s."taskId", s."userId", u.name, u.email, u."avatarUrl", u.role, sb.name as "sharedByName"
-          FROM "TaskShare" s
-          JOIN "User" u ON s."userId" = u.id
-          JOIN "User" sb ON s."sharedById" = sb.id
-          WHERE s."taskId" IN (${taskIds.join(",")})
-        `) as any[];
-      } catch {
-        allShares = [];
-      }
+      allWatchers = watcherRows.map((w) => ({
+        id: w.id,
+        taskId: w.taskId,
+        userId: w.userId,
+        name: w.user.name,
+        email: w.user.email,
+        avatarUrl: w.user.avatarUrl,
+        role: w.user.role,
+      }));
+
+      allShares = shareRows.map((s) => ({
+        id: s.id,
+        taskId: s.taskId,
+        userId: s.userId,
+        name: s.user.name,
+        email: s.user.email,
+        avatarUrl: s.user.avatarUrl,
+        role: s.user.role,
+        sharedByName: s.sharedBy.name,
+      }));
     }
 
     const formatted = tasks.map((t) => {

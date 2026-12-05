@@ -474,7 +474,7 @@ export function BugDetailModal({
             <select
               value={bug?.status || "OPEN"}
               onChange={(e) => handleUpdateBug({ status: e.target.value })}
-              className="px-2.5 py-1 rounded-lg bg-[#222] border border-[#333] text-xs text-white focus:outline-none"
+              className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs text-slate-900 focus:outline-none focus:border-[#FF6200]"
             >
               <option value="OPEN">Open</option>
               <option value="ASSIGNED">Assigned</option>

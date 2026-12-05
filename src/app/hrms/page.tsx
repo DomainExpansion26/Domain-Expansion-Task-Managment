@@ -14,8 +14,8 @@ export default function HRMSGatewayPage() {
     fetch("/api/auth/me")
       .then((res) => res.json())
       .then((json) => {
-        if (json.success && json.data) {
-          setCurrentUser(json.data);
+        if (json.success && json.data?.user) {
+          setCurrentUser(json.data.user);
           // If already logged in, redirect straight to HRMS dashboard
           router.replace("/hrms/dashboard");
         } else {

@@ -90,22 +90,22 @@ function HRMSSuperAdminLoginForm() {
             <Building2 className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-sm font-bold text-white">HRMS Super Admin Sign In</h2>
+            <h2 className="text-sm font-bold text-slate-900">HRMS Super Admin Sign In</h2>
             <p className="text-[11px] text-slate-500">Human resources control center</p>
           </div>
         </div>
       </div>
 
       {registered && (
-        <div className="p-3.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-xs flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+        <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 flex-shrink-0 text-emerald-600" />
           <span>HRMS Super Admin account created! Please sign in below.</span>
         </div>
       )}
 
       {error && (
-        <div className="p-3.5 rounded-xl bg-red-500/15 border border-red-500/30 text-red-400 text-xs flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 flex-shrink-0" />
+        <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 flex-shrink-0 text-red-500" />
           <span>{error}</span>
         </div>
       )}
@@ -121,7 +121,7 @@ function HRMSSuperAdminLoginForm() {
               placeholder="hrms.admin@domainexpansion.in"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-3.5 py-2.5 text-white placeholder-[#666] focus:outline-none focus:border-pink-500"
+              className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-3.5 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-pink-500"
             />
           </div>
         </div>
@@ -131,7 +131,7 @@ function HRMSSuperAdminLoginForm() {
             <label className="text-slate-700 font-semibold">Password</label>
             <Link
               href="/forgot-password?portal=HRMSSUPERADMIN"
-              className="text-[11px] text-pink-400 hover:underline font-semibold"
+              className="text-[11px] text-pink-600 hover:underline font-semibold"
             >
               Forgot Password?
             </Link>
@@ -144,7 +144,7 @@ function HRMSSuperAdminLoginForm() {
               placeholder="••••••••••••"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-10 py-2.5 text-white placeholder-[#666] focus:outline-none focus:border-pink-500"
+              className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-10 py-2.5 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-pink-500"
             />
             <button
               type="button"
@@ -172,7 +172,7 @@ function HRMSSuperAdminLoginForm() {
         <span className="text-slate-500">Initial HRMS setup?</span>
         <Link
           href="/hrmssuperadmin/create-account"
-          className="flex items-center gap-1 text-pink-400 font-bold hover:underline"
+          className="flex items-center gap-1 text-pink-600 font-bold hover:underline"
         >
           <UserPlus className="w-3.5 h-3.5" />
           <span>Create HRMS Admin</span>
@@ -184,7 +184,7 @@ function HRMSSuperAdminLoginForm() {
 
 export default function HRMSSuperAdminLoginPage() {
   return (
-    <div className="min-h-screen w-full flex items-center justify-center p-6 bg-white relative overflow-hidden">
+    <div className="min-h-screen w-full flex items-center justify-center p-6 bg-slate-50 relative overflow-hidden">
       {/* Glow Effects */}
       <div className="absolute -top-40 left-1/4 w-[500px] h-[500px] bg-pink-600/10 rounded-full blur-[140px] pointer-events-none" />
       <div className="absolute -bottom-40 right-1/4 w-[500px] h-[500px] bg-purple-600/10 rounded-full blur-[140px] pointer-events-none" />
@@ -195,8 +195,8 @@ export default function HRMSSuperAdminLoginPage() {
           <div className="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-gradient-to-tr from-pink-600 to-rose-600 text-white shadow-[0_0_25px_rgba(236,72,153,0.4)] mb-2">
             <Building2 className="w-6 h-6" />
           </div>
-          <h1 className="text-2xl font-black tracking-tight text-white">
-            HRMS <span className="text-pink-500">SUPER ADMIN</span>
+          <h1 className="text-2xl font-black tracking-tight text-slate-900">
+            HRMS <span className="text-pink-600">SUPER ADMIN</span>
           </h1>
           <p className="text-xs text-slate-500 font-mono tracking-widest uppercase">
             Domain Expansion &bull; Administrative Control Center

@@ -16,13 +16,7 @@ async function canUserManageProjectMembers(currentUser: any, projectId: string) 
   
   const userRole = (currentUser.role || "").toUpperCase();
   if (isSuperAdmin(currentUser.role) || userRole === "SUPER_ADMIN") return true;
-  if (hasPermission(currentUser.role, "admin.members.manage") || hasPermission(currentUser.role, "project.update")) {
-    return true;
-  }
-  if (isManager(currentUser.role) || userRole === "MANAGER" || userRole === "PROJECT_MANAGER") {
-    return true;
-  }
-  if (isTeamLead(currentUser.role) || userRole === "TEAM_LEAD") {
+  if (hasPermission(currentUser.role, "admin.members.manage")) {
     return true;
   }
 
@@ -40,7 +34,7 @@ async function canUserManageProjectMembers(currentUser: any, projectId: string) 
   const membership = project.members[0];
   const projectRole = membership ? normalizeProjectRole(membership.role) : null;
 
-  // Direct designated role on project
+  // Direct designated role on this specific project
   if (
     project.leadId === currentUser.id ||
     project.managerId === currentUser.id ||
@@ -49,7 +43,7 @@ async function canUserManageProjectMembers(currentUser: any, projectId: string) 
     return true;
   }
 
-  // Project-level assigned roles
+  // Project-level assigned roles on this specific project
   if (projectRole === "PROJECT_MANAGER" || projectRole === "TEAM_LEAD") {
     return true;
   }
@@ -109,10 +103,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       project.teamLeadId === currentUser.id;
     const canView =
       isSuperAdmin(currentUser.role) ||
+      hasPermission(currentUser.role, "admin.members.manage") ||
       canManage ||
       isMember ||
-      isDesignated ||
-      hasPermission(currentUser.role, "project.view");
+      isDesignated;
 
     if (!canView) {
       return NextResponse.json(

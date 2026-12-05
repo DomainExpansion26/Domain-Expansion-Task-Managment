@@ -5,8 +5,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma, withDbRetry } from "./prisma";
 import { hasPermission, normalizeRole, Permission, Role, isSuperAdmin, isHRAdmin, isManager, isTeamLead, isQA } from "./permissions";
 
-const JWT_SECRET = process.env.JWT_SECRET || "domain-expansion-super-secret-jwt-key-2026-production";
 const COOKIE_NAME = "dx_session_token";
+
+function getJwtSecret(): string {
+  const secret = process.env.JWT_SECRET || process.env.AUTH_SECRET;
+  if (!secret) {
+    throw new Error("JWT_SECRET environment variable is not configured");
+  }
+  return secret;
+}
 
 export interface UserSession {
   userId: string;
@@ -33,14 +40,14 @@ export function signSessionToken(user: { id: string; email: string; name: string
       role: normalizeRole(user.role),
       ndaAccepted: Boolean(user.ndaAccepted),
     },
-    JWT_SECRET,
+    getJwtSecret(),
     { expiresIn: "7d" }
   );
 }
 
 export function verifySessionToken(token: string): UserSession | null {
   try {
-    return jwt.verify(token, JWT_SECRET) as UserSession;
+    return jwt.verify(token, getJwtSecret()) as UserSession;
   } catch {
     return null;
   }
@@ -49,7 +56,7 @@ export function verifySessionToken(token: string): UserSession | null {
 export function signPasswordResetToken(user: { id: string; email: string; passwordHash: string }): string {
   // Signs a token with 1 hour expiration using a dynamic secret that incorporates the user's current passwordHash
   // This automatically invalidates the token once the password is reset!
-  const secret = `${JWT_SECRET}:${user.passwordHash}`;
+  const secret = `${getJwtSecret()}:${user.passwordHash}`;
   return jwt.sign(
     {
       userId: user.id,
@@ -75,7 +82,7 @@ export function decodePasswordResetToken(token: string): { userId: string; email
 
 export function verifyPasswordResetToken(token: string, passwordHash: string): { userId: string; email: string } | null {
   try {
-    const secret = `${JWT_SECRET}:${passwordHash}`;
+    const secret = `${getJwtSecret()}:${passwordHash}`;
     const payload = jwt.verify(token, secret) as any;
     if (payload && payload.type === "PASSWORD_RESET") {
       return { userId: payload.userId, email: payload.email };

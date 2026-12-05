@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma, withDbRetry } from "@/lib/prisma";
 import { emitPlatformEvent } from "@/lib/events";
+import { getCurrentUserFromRequest } from "@/lib/auth";
+import { isSuperAdmin } from "@/lib/permissions";
 
 export async function POST(request: NextRequest) {
   try {
@@ -71,25 +73,51 @@ export async function POST(request: NextRequest) {
     const userDepartment = department?.trim() || null;
 
     const normPortal = portal?.trim()?.toUpperCase()?.replace(/[^A-Z]/g, "_");
-    if (userCount === 0 || normPortal === "SUPER_ADMIN" || normPortal === "SUPERADMIN") {
-      const superAdminCount = await withDbRetry(() => prisma.user.count({ where: { role: "SUPER_ADMIN" } }));
-      if (superAdminCount >= 2) {
+    const isSuperPortal = normPortal === "SUPER_ADMIN" || normPortal === "SUPERADMIN";
+    const isHrmsAdminPortal = normPortal === "HRMS_SUPER_ADMIN" || normPortal === "HRMSSUPERADMIN";
+    const requestedRole = typeof body.role === "string" ? body.role.trim().toUpperCase() : "";
+    const isPrivilegedRoleRequest = requestedRole === "SUPER_ADMIN" || requestedRole === "HR_ADMIN";
+
+    if (userCount === 0) {
+      // Initial bootstrap: first account in empty database becomes SUPER_ADMIN
+      assignedRole = "SUPER_ADMIN";
+      hrmsStatus = "INACTIVE";
+    } else if (isSuperPortal || isHrmsAdminPortal || isPrivilegedRoleRequest) {
+      // Privileged account registration requires an authenticated SUPER_ADMIN
+      const caller = await getCurrentUserFromRequest(request);
+      if (!caller || !isSuperAdmin(caller.role)) {
         return NextResponse.json(
           {
             success: false,
             error: {
-              code: "SUPER_ADMIN_LIMIT_REACHED",
-              message: "Maximum limit of 2 Super Admin accounts has been reached. No additional Super Admin accounts can be created.",
+              code: "FORBIDDEN",
+              message: "Administrative account creation requires Super Admin authorization.",
             },
           },
           { status: 403 }
         );
       }
-      assignedRole = "SUPER_ADMIN";
-      hrmsStatus = "INACTIVE"; // Super admin account is strictly for platform/super admin portal
-    } else if (normPortal === "HRMS_SUPER_ADMIN" || normPortal === "HRMSSUPERADMIN") {
-      assignedRole = "HR_ADMIN";
-      hrmsStatus = "ACTIVE";
+
+      if (isSuperPortal || requestedRole === "SUPER_ADMIN") {
+        const superAdminCount = await withDbRetry(() => prisma.user.count({ where: { role: "SUPER_ADMIN" } }));
+        if (superAdminCount >= 2) {
+          return NextResponse.json(
+            {
+              success: false,
+              error: {
+                code: "SUPER_ADMIN_LIMIT_REACHED",
+                message: "Maximum limit of 2 Super Admin accounts has been reached. No additional Super Admin accounts can be created.",
+              },
+            },
+            { status: 403 }
+          );
+        }
+        assignedRole = "SUPER_ADMIN";
+        hrmsStatus = "INACTIVE"; // Super admin account is strictly for platform/super admin portal
+      } else {
+        assignedRole = "HR_ADMIN";
+        hrmsStatus = "ACTIVE";
+      }
     } else {
       // Normal Member registration
       assignedRole = "MEMBER";

@@ -42,7 +42,7 @@ export async function GET(request: NextRequest) {
 
     const isEffectiveLead = isLead || projectMemberUserIds.length > 0;
 
-    if (isSuper || isHR || (viewAll && !isEffectiveLead)) {
+    if (isSuper || isHR) {
       // Super Admin & HR Admin can view all company leaves
       if (searchParams.get("userId")) {
         where.userId = searchParams.get("userId");
@@ -286,8 +286,7 @@ export async function PATCH(request: NextRequest) {
 
       const isDirectReport =
         leave.user.teamLeadId === currentUser.id ||
-        leave.user.managerId === currentUser.id ||
-        (Boolean(currentUser.department) && leave.user.department === currentUser.department);
+        leave.user.managerId === currentUser.id;
 
       const canApprove = isSuper || isHR || isLead || isProjectLeadForApplicant || isDirectReport;
 

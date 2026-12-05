@@ -54,11 +54,15 @@ export default function Home() {
       const params = new URLSearchParams(window.location.search);
       const taskParam = params.get("task");
       const tabParam = params.get("tab");
+      const createParam = params.get("create");
       if (taskParam) {
         setSelectedTaskKey(taskParam);
       }
       if (tabParam) {
         dispatch(setReduxTab(tabParam));
+      }
+      if (createParam === "true") {
+        setIsCreateTaskOpen(true);
       }
     }
   }, [dispatch]);
@@ -542,6 +546,7 @@ export default function Home() {
         isOpen={Boolean(
           !authLoading &&
           currentUser &&
+          currentUser.role !== "SUPER_ADMIN" &&
           !currentUser.ndaAccepted
         )}
         currentUser={currentUser}

@@ -51,8 +51,8 @@ export function DevMailboxModal({ isOpen, onClose }: DevMailboxModalProps) {
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-sm font-bold text-white">Transactional Email Log & Dev Mailbox</h2>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                <h2 className="text-sm font-bold text-slate-900">Transactional Email Log & Dev Mailbox</h2>
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
                   Live Dispatch Stream
                 </span>
               </div>
@@ -64,7 +64,7 @@ export function DevMailboxModal({ isOpen, onClose }: DevMailboxModalProps) {
           <div className="flex items-center gap-2">
             <button
               onClick={fetchEmails}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#252525] border border-slate-200 text-xs text-slate-700 hover:text-slate-900 transition-colors"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs text-slate-700 hover:bg-slate-100 hover:text-slate-900 transition-colors"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
               <span>Refresh</span>
@@ -90,20 +90,20 @@ export function DevMailboxModal({ isOpen, onClose }: DevMailboxModalProps) {
                     onClick={() => setSelectedEmail(mail)}
                     className={`w-full text-left p-3.5 transition-all ${
                       isSelected
-                        ? "bg-slate-50 border-l-2 border-l-[#FF6200]"
-                        : "hover:bg-slate-50/50 text-slate-500"
+                        ? "bg-white border-l-2 border-l-[#FF6200]"
+                        : "hover:bg-slate-100/70 text-slate-600"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1 text-[11px]">
-                      <span className="font-mono text-[#FF8C42] truncate max-w-[170px]">{mail.toEmail}</span>
+                      <span className="font-mono text-[#FF6200] truncate max-w-[170px]">{mail.toEmail}</span>
                       <span className="text-[10px] text-slate-500">{formatDateTime(mail.sentAt)}</span>
                     </div>
-                    <div className="text-xs font-semibold text-white mt-1 line-clamp-1">{mail.subject}</div>
+                    <div className="text-xs font-semibold text-slate-900 mt-1 line-clamp-1">{mail.subject}</div>
                     <div className="mt-1.5 flex items-center gap-1.5">
-                      <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#252525] text-slate-600">
+                      <span className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">
                         {mail.template}
                       </span>
-                      <span className="text-[9px] text-emerald-400 flex items-center gap-0.5">
+                      <span className="text-[9px] text-emerald-700 flex items-center gap-0.5">
                         <CheckCircle2 className="w-2.5 h-2.5" /> Sent
                       </span>
                     </div>
@@ -118,19 +118,19 @@ export function DevMailboxModal({ isOpen, onClose }: DevMailboxModalProps) {
             {selectedEmail ? (
               <div className="flex-1 flex flex-col overflow-hidden">
                 {/* Meta details bar */}
-                <div className="px-6 py-3 border-b border-slate-200 bg-slate-50 text-xs flex items-center justify-between">
+                <div className="px-6 py-3 border-b border-slate-200 bg-white text-xs flex items-center justify-between">
                   <div>
                     <div>
                       <span className="text-slate-500">To: </span>
-                      <span className="font-mono text-white">{selectedEmail.toEmail}</span>
+                      <span className="font-mono text-slate-900">{selectedEmail.toEmail}</span>
                     </div>
                     <div className="mt-0.5">
                       <span className="text-slate-500">Subject: </span>
-                      <span className="font-bold text-white">{selectedEmail.subject}</span>
+                      <span className="font-bold text-slate-900">{selectedEmail.subject}</span>
                     </div>
                   </div>
                   <div className="text-right text-[11px] text-slate-500">
-                    <div>Template: <span className="font-mono text-[#FF8C42]">{selectedEmail.template}</span></div>
+                    <div>Template: <span className="font-mono text-[#FF6200]">{selectedEmail.template}</span></div>
                     <div>{formatDateTime(selectedEmail.sentAt)}</div>
                   </div>
                 </div>

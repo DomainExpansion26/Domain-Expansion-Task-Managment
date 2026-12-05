@@ -124,7 +124,7 @@ export function BacklogView({
       {/* Header Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-black text-white tracking-tight flex items-center gap-2.5">
+          <h1 className="text-xl font-black text-slate-900 tracking-tight flex items-center gap-2.5">
             <ListTodo className="w-5 h-5 text-[#FF6200]" />
             <span>Scrum Backlog & Sprints</span>
           </h1>
@@ -138,7 +138,7 @@ export function BacklogView({
           <select
             value={selectedProjectId}
             onChange={(e) => setSelectedProjectId(e.target.value)}
-            className="bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-semibold text-white focus:outline-none focus:border-[#FF6200]"
+            className="bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:border-[#FF6200]"
           >
             {projects.map((p) => (
               <option key={p.id} value={p.id}>
@@ -155,13 +155,13 @@ export function BacklogView({
               placeholder="Filter backlog..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="bg-white border border-slate-200 rounded-xl pl-8 pr-3 py-2 text-xs text-white placeholder-[#888898] focus:outline-none focus:border-[#FF6200] w-36 sm:w-44"
+              className="bg-white border border-slate-200 rounded-xl pl-8 pr-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#FF6200] w-36 sm:w-44"
             />
           </div>
 
           <button
             onClick={() => setShowCreateSprint(!showCreateSprint)}
-            className="px-3.5 py-2 rounded-xl bg-[#252525] border border-slate-200 hover:bg-[#303030] text-xs font-bold text-white transition-colors"
+            className="px-3.5 py-2 rounded-xl bg-slate-100 border border-slate-200 hover:bg-slate-200 text-xs font-bold text-slate-800 transition-colors cursor-pointer"
           >
             + New Sprint
           </button>
@@ -174,21 +174,21 @@ export function BacklogView({
           onSubmit={handleCreateSprint}
           className="p-5 rounded-2xl bg-white border border-[#FF6200]/40 shadow-xl space-y-4 animate-fade-in"
         >
-          <div className="text-sm font-bold text-white">Create New Sprint for {activeProject?.name}</div>
+          <div className="text-sm font-bold text-slate-900">Create New Sprint for {activeProject?.name}</div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <input
               type="text"
               placeholder="Sprint Name (e.g. Sprint 3 - Performance & AI)"
               value={newSprintName}
               onChange={(e) => setNewSprintName(e.target.value)}
-              className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-[#FF6200]"
+              className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-[#FF6200]"
             />
             <input
               type="text"
               placeholder="Sprint Goal (e.g. Reduce latency, deliver MVP auth)"
               value={newSprintGoal}
               onChange={(e) => setNewSprintGoal(e.target.value)}
-              className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-[#FF6200]"
+              className="bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-[#FF6200]"
             />
           </div>
           <div className="flex justify-end gap-2">
@@ -228,7 +228,7 @@ export function BacklogView({
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
                 <div>
                   <div className="flex items-center gap-2.5">
-                    <span className="font-bold text-sm text-white">{sprint.name}</span>
+                    <span className="font-bold text-sm text-slate-900">{sprint.name}</span>
                     <span
                       className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full uppercase ${
                         sprint.status === "ACTIVE"
@@ -272,7 +272,7 @@ export function BacklogView({
                   )}
                   <button
                     onClick={() => onOpenCreateTask(activeProject?.id, sprint.id)}
-                    className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#252525] hover:bg-slate-100 text-xs font-semibold text-white"
+                    className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 border border-slate-200 text-xs font-semibold text-slate-800 cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Add Task</span>
@@ -287,7 +287,7 @@ export function BacklogView({
                     <span>Sprint Progress</span>
                     <span>{completedCount}/{sprintTasks.length} tasks done ({percentDone}%)</span>
                   </div>
-                  <div className="w-full h-1.5 rounded-full bg-[#252525] overflow-hidden">
+                  <div className="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden">
                     <div
                       className="h-full bg-gradient-to-r from-[#FF6200] to-emerald-500 transition-all duration-300"
                       style={{ width: `${percentDone}%` }}
@@ -313,8 +313,8 @@ export function BacklogView({
                         className="p-3 rounded-xl bg-white border border-slate-200 hover:border-[#FF6200]/40 transition-all flex items-center justify-between gap-4 cursor-pointer group"
                       >
                         <div className="flex items-center gap-3 min-w-0">
-                          <span className="font-mono text-xs font-bold text-[#FF8C42]">{task.taskKey}</span>
-                          <span className="text-xs text-white font-medium group-hover:text-[#FF8C42] transition-colors truncate">
+                          <span className="font-mono text-xs font-bold text-[#FF6200]">{task.taskKey}</span>
+                          <span className="text-xs text-slate-900 font-medium group-hover:text-[#FF6200] transition-colors truncate">
                             {task.title}
                           </span>
                         </div>
@@ -343,7 +343,7 @@ export function BacklogView({
                               e.stopPropagation();
                               handleMoveTaskToSprint(task.id, null);
                             }}
-                            className="text-[10px] text-slate-500 hover:text-slate-900 px-2 py-1 bg-[#252525] rounded"
+                            className="text-[10px] text-slate-600 hover:text-slate-900 px-2 py-1 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded cursor-pointer"
                             title="Move to Backlog"
                           >
                             To Backlog &rarr;
@@ -362,14 +362,14 @@ export function BacklogView({
         <div className="rounded-2xl bg-white border border-slate-200 p-5 space-y-4">
           <div className="flex items-center justify-between border-b border-slate-200 pb-3">
             <div className="flex items-center gap-2">
-              <span className="font-bold text-sm text-white">Backlog (Unassigned Sprints)</span>
-              <span className="text-xs text-slate-500 font-mono bg-[#252525] px-2 py-0.5 rounded-full">
+              <span className="font-bold text-sm text-slate-900">Backlog (Unassigned Sprints)</span>
+              <span className="text-xs text-slate-600 font-mono bg-slate-100 px-2 py-0.5 rounded-full">
                 {backlogTasks.length} issues
               </span>
             </div>
             <button
               onClick={() => onOpenCreateTask(activeProject?.id)}
-              className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#FF6200] hover:bg-[#FF8C42] text-xs font-bold text-white transition-colors"
+              className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#FF6200] hover:bg-[#e05600] text-xs font-bold text-white transition-colors"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Create Task</span>
@@ -391,8 +391,8 @@ export function BacklogView({
                     className="p-3 rounded-xl bg-white border border-slate-200 hover:border-[#FF6200]/40 transition-all flex items-center justify-between gap-4 cursor-pointer group"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="font-mono text-xs font-bold text-[#FF8C42]">{task.taskKey}</span>
-                      <span className="text-xs text-white font-medium group-hover:text-[#FF8C42] transition-colors truncate">
+                      <span className="font-mono text-xs font-bold text-[#FF6200]">{task.taskKey}</span>
+                      <span className="text-xs text-slate-900 font-medium group-hover:text-[#FF6200] transition-colors truncate">
                         {task.title}
                       </span>
                     </div>
@@ -404,7 +404,7 @@ export function BacklogView({
                         <select
                           onClick={(e) => e.stopPropagation()}
                           onChange={(e) => handleMoveTaskToSprint(task.id, e.target.value)}
-                          className="bg-[#252525] border border-slate-200 rounded px-2 py-1 text-white text-[10px] focus:outline-none"
+                          className="bg-white border border-slate-200 rounded px-2 py-1 text-slate-900 text-[10px] focus:outline-none focus:border-[#FF6200]"
                           defaultValue=""
                         >
                           <option value="" disabled>
