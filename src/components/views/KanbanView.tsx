@@ -101,7 +101,7 @@ export function KanbanView({
       });
       const matchDeptField = t.department && t.department.toUpperCase().includes(selectedDepartment);
       const matchTaskType = (selectedDepartment === "QA" && (t.taskType === "BUG" || t.taskType === "QA_DEFECT")) ||
-                            (selectedDepartment === "UI_UX" && (t.taskType === "STORY" || t.title.toLowerCase().includes("design") || t.title.toLowerCase().includes("ui")));
+        (selectedDepartment === "UI_UX" && (t.taskType === "STORY" || t.title.toLowerCase().includes("design") || t.title.toLowerCase().includes("ui")));
       if (!matchAssignee && !matchDeptField && !matchTaskType) return false;
     }
 
@@ -264,11 +264,10 @@ export function KanbanView({
           {/* Only My Tasks Toggle */}
           <button
             onClick={() => setOnlyMyTasks(!onlyMyTasks)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
-              onlyMyTasks
-                ? "bg-[#FF6200]/20 text-[#FF8C42] border-[#FF6200]/50 shadow-[0_0_10px_rgba(255,98,0,0.2)]"
-                : "bg-[#1A1A1A] text-[#888898] border-[#2E2E2E] hover:text-white"
-            }`}
+            className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${onlyMyTasks
+              ? "bg-[#FF6200]/20 text-[#FF8C42] border-[#FF6200]/50 shadow-[0_0_10px_rgba(255,98,0,0.2)]"
+              : "bg-[#1A1A1A] text-[#888898] border-[#2E2E2E] hover:text-white"
+              }`}
           >
             Only My Tasks
           </button>
@@ -315,11 +314,10 @@ export function KanbanView({
           {/* Workload Toggle Button */}
           <button
             onClick={() => setShowWorkload(!showWorkload)}
-            className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border flex items-center gap-1.5 transition-all ${
-              showWorkload
-                ? "bg-purple-500/20 text-purple-300 border-purple-500/40"
-                : "bg-[#1A1A1A] text-[#888898] border-[#2E2E2E] hover:text-white"
-            }`}
+            className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border flex items-center gap-1.5 transition-all ${showWorkload
+              ? "bg-purple-500/20 text-purple-300 border-purple-500/40"
+              : "bg-[#1A1A1A] text-[#888898] border-[#2E2E2E] hover:text-white"
+              }`}
           >
             <Users className="w-3.5 h-3.5" />
             <span>Team Load</span>
@@ -331,17 +329,15 @@ export function KanbanView({
           <div className="flex items-center bg-[#1A1A1A] border border-[#2E2E2E] rounded-lg p-0.5 text-xs">
             <button
               onClick={() => setCardDensity("detailed")}
-              className={`px-2 py-1 rounded text-[11px] font-semibold transition-all ${
-                cardDensity === "detailed" ? "bg-[#252525] text-white" : "text-[#888898] hover:text-white"
-              }`}
+              className={`px-2 py-1 rounded text-[11px] font-semibold transition-all ${cardDensity === "detailed" ? "bg-[#252525] text-white" : "text-[#888898] hover:text-white"
+                }`}
             >
               Detailed
             </button>
             <button
               onClick={() => setCardDensity("compact")}
-              className={`px-2 py-1 rounded text-[11px] font-semibold transition-all ${
-                cardDensity === "compact" ? "bg-[#252525] text-white" : "text-[#888898] hover:text-white"
-              }`}
+              className={`px-2 py-1 rounded text-[11px] font-semibold transition-all ${cardDensity === "compact" ? "bg-[#252525] text-white" : "text-[#888898] hover:text-white"
+                }`}
             >
               Compact
             </button>
@@ -385,11 +381,10 @@ export function KanbanView({
             <button
               key={d.id}
               onClick={() => setSelectedDepartment(d.id)}
-              className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all flex-shrink-0 cursor-pointer ${
-                selectedDepartment === d.id
-                  ? "bg-[#FF6200] text-white shadow-md shadow-[#FF6200]/20 font-bold"
-                  : "bg-[#1A1A1A] text-[#888898] hover:text-white border border-[#2E2E2E]"
-              }`}
+              className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-all flex-shrink-0 cursor-pointer ${selectedDepartment === d.id
+                ? "bg-[#FF6200] text-white shadow-md shadow-[#FF6200]/20 font-bold"
+                : "bg-[#1A1A1A] text-[#888898] hover:text-white border border-[#2E2E2E]"
+                }`}
             >
               {d.label}
             </button>
@@ -485,13 +480,11 @@ export function KanbanView({
                         draggable
                         onDragStart={(e) => handleDragStart(e, task.taskKey)}
                         onClick={() => onSelectTask(task.taskKey)}
-                        className={`relative rounded-xl bg-[#1A1A1A] border transition-all cursor-grab active:cursor-grabbing group ${
-                          cardDensity === "compact" ? "p-2.5 space-y-1.5" : "p-3.5 space-y-2.5"
-                        } ${
-                          isOverdue
+                        className={`relative rounded-xl bg-[#1A1A1A] border transition-all cursor-grab active:cursor-grabbing group ${cardDensity === "compact" ? "p-2.5 space-y-1.5" : "p-3.5 space-y-2.5"
+                          } ${isOverdue
                             ? "border-red-500/50 hover:border-red-500"
                             : "border-[#2E2E2E] hover:border-[#FF6200]/50 hover:shadow-[0_0_20px_rgba(255,98,0,0.1)]"
-                        }`}
+                          }`}
                       >
                         {/* Top: Key & Type & Menu */}
                         <div className="flex items-center justify-between">
@@ -583,10 +576,9 @@ export function KanbanView({
                               <div
                                 className="h-full bg-[#FF6200] rounded-full"
                                 style={{
-                                  width: `${
-                                    (task.subtasks.filter((s: any) => s.completed).length / task.subtasks.length) *
+                                  width: `${(task.subtasks.filter((s: any) => s.completed).length / task.subtasks.length) *
                                     100
-                                  }%`,
+                                    }%`,
                                 }}
                               />
                             </div>

@@ -163,11 +163,10 @@ export function AdminSettingsView({ currentUser }: AdminSettingsViewProps) {
       <div className="flex items-center gap-2 border-b border-slate-200 pb-2 text-xs font-semibold overflow-x-auto max-w-full">
         <button
           onClick={() => setActiveTab("AI_PROVIDERS")}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl transition-colors flex-shrink-0 whitespace-nowrap ${
-            activeTab === "AI_PROVIDERS"
-              ? "bg-[#FF6200]/20 text-[#FF8C42] border border-[#FF6200]/40"
-              : "text-slate-500 hover:text-slate-900"
-          }`}
+          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl transition-colors flex-shrink-0 whitespace-nowrap ${activeTab === "AI_PROVIDERS"
+            ? "bg-[#FF6200]/20 text-[#FF8C42] border border-[#FF6200]/40"
+            : "text-slate-500 hover:text-slate-900"
+            }`}
         >
           <Sparkles className="w-4 h-4 text-purple-400" />
           <span>AI Gateway Providers</span>
@@ -175,11 +174,10 @@ export function AdminSettingsView({ currentUser }: AdminSettingsViewProps) {
 
         <button
           onClick={() => setActiveTab("AI_USAGE")}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl transition-colors flex-shrink-0 whitespace-nowrap ${
-            activeTab === "AI_USAGE"
-              ? "bg-[#FF6200]/20 text-[#FF8C42] border border-[#FF6200]/40"
-              : "text-slate-500 hover:text-slate-900"
-          }`}
+          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl transition-colors flex-shrink-0 whitespace-nowrap ${activeTab === "AI_USAGE"
+            ? "bg-[#FF6200]/20 text-[#FF8C42] border border-[#FF6200]/40"
+            : "text-slate-500 hover:text-slate-900"
+            }`}
         >
           <Activity className="w-4 h-4 text-cyan-400" />
           <span>AI Telemetry & Costs</span>
@@ -187,11 +185,10 @@ export function AdminSettingsView({ currentUser }: AdminSettingsViewProps) {
 
         <button
           onClick={() => setActiveTab("AUTOMATIONS")}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl transition-colors flex-shrink-0 whitespace-nowrap ${
-            activeTab === "AUTOMATIONS"
-              ? "bg-[#FF6200]/20 text-[#FF8C42] border border-[#FF6200]/40"
-              : "text-slate-500 hover:text-slate-900"
-          }`}
+          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl transition-colors flex-shrink-0 whitespace-nowrap ${activeTab === "AUTOMATIONS"
+            ? "bg-[#FF6200]/20 text-[#FF8C42] border border-[#FF6200]/40"
+            : "text-slate-500 hover:text-slate-900"
+            }`}
         >
           <Zap className="w-4 h-4 text-amber-400" />
           <span>Automation Rules</span>
@@ -199,11 +196,10 @@ export function AdminSettingsView({ currentUser }: AdminSettingsViewProps) {
 
         <button
           onClick={() => setActiveTab("PERMISSIONS")}
-          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl transition-colors flex-shrink-0 whitespace-nowrap ${
-            activeTab === "PERMISSIONS"
-              ? "bg-[#FF6200]/20 text-[#FF8C42] border border-[#FF6200]/40"
-              : "text-slate-500 hover:text-slate-900"
-          }`}
+          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl transition-colors flex-shrink-0 whitespace-nowrap ${activeTab === "PERMISSIONS"
+            ? "bg-[#FF6200]/20 text-[#FF8C42] border border-[#FF6200]/40"
+            : "text-slate-500 hover:text-slate-900"
+            }`}
         >
           <Shield className="w-4 h-4 text-emerald-400" />
           <span>RBAC Matrix</span>
@@ -227,11 +223,10 @@ export function AdminSettingsView({ currentUser }: AdminSettingsViewProps) {
 
           {testResult && (
             <div
-              className={`p-3.5 rounded-xl border text-xs flex items-center gap-2 animate-fade-in ${
-                testResult.success
-                  ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-300"
-                  : "bg-red-500/15 border-red-500/30 text-red-300"
-              }`}
+              className={`p-3.5 rounded-xl border text-xs flex items-center gap-2 animate-fade-in ${testResult.success
+                ? "bg-emerald-500/15 border-emerald-500/30 text-emerald-300"
+                : "bg-red-500/15 border-red-500/30 text-red-300"
+                }`}
             >
               <CheckCircle2 className="w-4 h-4" />
               <span>{testResult.message}</span>
@@ -368,11 +363,10 @@ export function AdminSettingsView({ currentUser }: AdminSettingsViewProps) {
 
                 <button
                   onClick={() => handleToggleAutomation(rule.id, rule.isEnabled)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold font-mono transition-colors ${
-                    rule.isEnabled
-                      ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
-                      : "bg-[#252525] text-slate-500"
-                  }`}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold font-mono transition-colors ${rule.isEnabled
+                    ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
+                    : "bg-[#252525] text-slate-500"
+                    }`}
                 >
                   {rule.isEnabled ? "ACTIVE" : "DISABLED"}
                 </button>

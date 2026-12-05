@@ -230,13 +230,12 @@ export function BacklogView({
                   <div className="flex items-center gap-2.5">
                     <span className="font-bold text-sm text-white">{sprint.name}</span>
                     <span
-                      className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full uppercase ${
-                        sprint.status === "ACTIVE"
-                          ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
-                          : sprint.status === "COMPLETED"
+                      className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full uppercase ${sprint.status === "ACTIVE"
+                        ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
+                        : sprint.status === "COMPLETED"
                           ? "bg-blue-500/20 text-blue-400 border border-blue-500/30"
                           : "bg-amber-500/20 text-amber-400 border border-amber-500/30"
-                      }`}
+                        }`}
                     >
                       {sprint.status}
                     </span>

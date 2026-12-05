@@ -106,7 +106,7 @@ async function runBackup(tag = "manual") {
   if (fs.existsSync(indexFilePath)) {
     try {
       backupHistory = JSON.parse(fs.readFileSync(indexFilePath, "utf8"));
-    } catch {}
+    } catch { }
   }
 
   const meta = {

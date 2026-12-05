@@ -275,8 +275,8 @@ export async function POST(request: NextRequest) {
     const rawAssigneeList: string[] = Array.isArray(assigneeIds)
       ? assigneeIds
       : assigneeIds
-      ? [assigneeIds]
-      : [currentUser.id];
+        ? [assigneeIds]
+        : [currentUser.id];
 
     const project = await prisma.project.findUnique({
       where: { id: projectId },
