@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { X, Sparkles, AlertCircle, Bug } from "lucide-react";
+import { ModalShell } from "@/components/modals/ModalShell";
 
 interface QABugCreateModalProps {
   isOpen: boolean;
@@ -27,7 +28,7 @@ export function QABugCreateModal({
   const [severity, setSeverity] = useState("MAJOR");
   const [priority, setPriority] = useState("HIGH");
   const [assignedToId, setAssignedToId] = useState("");
-  const [status, setStatus] = useState("OPEN");
+  const [status, setStatus] = useState("NEW");
   const [loading, setLoading] = useState(false);
   const [aiLoading, setAiLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -105,26 +106,40 @@ export function QABugCreateModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fade-in">
-      <div className="relative w-full max-w-xl bg-white border border-slate-200 rounded-2xl shadow-2xl flex flex-col max-h-[90vh] overflow-hidden text-slate-800">
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
-          <div className="flex items-center gap-2.5">
-            <div className="p-1.5 rounded-lg bg-red-50 text-red-600 border border-red-200">
-              <Bug className="w-4 h-4" />
-            </div>
-            <div>
-              <h2 className="text-sm font-bold text-slate-900">Log Defect / QA Bug</h2>
-              <p className="text-[11px] text-slate-500">Linked under QA Ticket: {ticketKey || ticketId}</p>
-            </div>
+    <ModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      titleId="qa-bug-create-title"
+      maxWidthClass="max-w-xl"
+      roundedClass="rounded-2xl"
+      className="text-slate-800"
+    >
+      {/* Header */}
+      <div className="shrink-0 flex items-center justify-between gap-3 px-4 sm:px-6 py-4 border-b border-slate-200 bg-slate-50">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="p-1.5 rounded-lg bg-red-50 text-red-600 border border-red-200 shrink-0">
+            <Bug className="w-4 h-4" />
           </div>
-          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-slate-200 text-slate-400 hover:text-slate-700">
-            <X className="w-4 h-4" />
-          </button>
+          <div className="min-w-0">
+            <h2 id="qa-bug-create-title" className="text-sm font-bold text-slate-900 truncate">
+              Log Defect / QA Bug
+            </h2>
+            <p className="text-[11px] text-slate-500 truncate">Linked under QA Ticket: {ticketKey || ticketId}</p>
+          </div>
         </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close modal"
+          className="shrink-0 p-1.5 rounded-lg hover:bg-slate-200 text-slate-400 hover:text-slate-700 cursor-pointer"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
 
-        {/* Form */}
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6 space-y-4 text-xs">
+      {/* Form */}
+      <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden text-xs">
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain p-4 sm:p-6 space-y-4">
           {error && (
             <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 flex items-center gap-2">
               <AlertCircle className="w-4 h-4 flex-shrink-0" />
@@ -212,24 +227,25 @@ export function QABugCreateModal({
             </select>
           </div>
 
-          <div className="flex justify-end gap-2.5 pt-4 border-t border-slate-200">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 rounded-xl bg-slate-100 border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-200 transition-colors"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={loading}
-              className="px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold transition-all shadow-sm shadow-red-600/20"
-            >
-              {loading ? "Logging Bug..." : "Log Bug"}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        </div>
+
+        <div className="shrink-0 px-4 sm:px-6 py-3.5 border-t border-slate-200 bg-slate-50 flex justify-end gap-2.5">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 rounded-xl bg-slate-100 border border-slate-200 text-slate-600 hover:text-slate-900 hover:bg-slate-200 transition-colors cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={loading}
+            className="px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold transition-all shadow-sm shadow-red-600/20 cursor-pointer"
+          >
+            {loading ? "Logging Bug..." : "Log Bug"}
+          </button>
+        </div>
+      </form>
+    </ModalShell>
   );
 }

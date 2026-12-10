@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import {
   X,
   Calendar,
@@ -52,11 +53,12 @@ import {
   Unlock,
   ShieldAlert,
 } from "lucide-react";
-import { getPriorityColor, getStatusColor, getTypeIcon, formatDate, formatDateTime, getInitials, getAvatarGradient } from "@/lib/utils";
-import { isSuperAdmin } from "@/lib/permissions";
+import { getPriorityColor, getStatusColor, getTypeIcon, formatDate, formatDateTime, getInitials, getAvatarGradient, parseApiResponse, resolveStorageUrl } from "@/lib/utils";
+import { isSuperAdmin, isManager, isTeamLead } from "@/lib/permissions";
 import { TaskRelationsModal } from "@/components/modals/TaskRelationsModal";
 import { RaiseBugModal } from "@/components/modals/RaiseBugModal";
 import { BugDetailModal } from "@/components/qa/BugDetailModal";
+import { ConfirmActionModal } from "@/components/modals/ConfirmActionModal";
 
 interface TaskDetailModalProps {
   taskKey: string;
@@ -81,6 +83,11 @@ export function TaskDetailModal({
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<"ACTIVITY" | "FILES" | "RELATIONS" | "WATCHERS" | "BUGS">("ACTIVITY");
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   // Editable Fields State
   const [isEditingTitle, setIsEditingTitle] = useState(false);
@@ -142,6 +149,8 @@ export function TaskDetailModal({
   // File Upload State
   const [isUploadingFile, setIsUploadingFile] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [pendingDeleteAtt, setPendingDeleteAtt] = useState<{ id: string; fileName: string } | null>(null);
+  const [isDeletingAtt, setIsDeletingAtt] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // AI Summary
@@ -196,7 +205,16 @@ export function TaskDetailModal({
     }
   }, [isOpen, taskKey]);
 
-  if (!isOpen) return null;
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isOpen]);
+
+  if (!isOpen || !mounted) return null;
 
   // Handle inline updates with optimistic local updates
   const handleUpdateField = async (fields: Record<string, any>) => {
@@ -467,10 +485,25 @@ export function TaskDetailModal({
         body: formData,
       });
 
-      const json = await res.json();
-      if (json.success) {
-        if (fileInputRef.current) fileInputRef.current.value = "";
-        fetchTaskDetails();
+      const json = await parseApiResponse(res);
+      if (res.ok && json.success) {
+        const uploadedList = Array.isArray(json.attachments)
+          ? json.attachments
+          : json.data
+            ? [json.data]
+            : [];
+        if (uploadedList.length > 0) {
+          setTask((prev: any) => {
+            if (!prev) return prev;
+            const existingIds = new Set((prev.attachments || []).map((a: any) => a.id));
+            const newItems = uploadedList.filter((a: any) => !existingIds.has(a.id));
+            return {
+              ...prev,
+              attachments: [...newItems, ...(prev.attachments || [])],
+            };
+          });
+        }
+        fetchTaskDetails(false);
         if (onTaskUpdated) onTaskUpdated();
       } else {
         setUploadError(json.error?.message || "Failed to upload files");
@@ -480,26 +513,49 @@ export function TaskDetailModal({
       setUploadError(err.message || "Failed to upload file(s)");
     } finally {
       setIsUploadingFile(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
     }
   };
 
   // Handle Delete Attachment
-  const handleDeleteAttachment = async (attachmentId: string, fileName: string) => {
-    if (!confirm(`Are you sure you want to delete attachment "${fileName}"?`)) return;
+  const handleDeleteAttachment = (attachmentId: string, fileName: string) => {
+    setUploadError(null);
+    setPendingDeleteAtt({ id: attachmentId, fileName });
+  };
+
+  const confirmDeleteAttachment = async () => {
+    if (!pendingDeleteAtt || isDeletingAtt) return;
+    const { id: attachmentId } = pendingDeleteAtt;
+    setIsDeletingAtt(true);
+    setUploadError(null);
 
     try {
       const res = await fetch(`/api/storage/attachments/${attachmentId}`, {
         method: "DELETE",
       });
-      const json = await res.json();
-      if (json.success) {
-        fetchTaskDetails();
+      const json = await parseApiResponse(res);
+      if (res.ok && json.success) {
+        setTask((prev: any) =>
+          prev
+            ? {
+                ...prev,
+                attachments: (prev.attachments || []).filter((a: any) => a.id !== attachmentId),
+              }
+            : prev
+        );
+        setPendingDeleteAtt(null);
+        fetchTaskDetails(false);
         if (onTaskUpdated) onTaskUpdated();
       } else {
-        alert(json.error?.message || "Failed to delete attachment");
+        setUploadError(json.error?.message || "Failed to delete attachment");
+        setPendingDeleteAtt(null);
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error("Delete attachment error:", err);
+      setUploadError(err?.message || "Failed to delete attachment");
+      setPendingDeleteAtt(null);
+    } finally {
+      setIsDeletingAtt(false);
     }
   };
 
@@ -586,13 +642,14 @@ export function TaskDetailModal({
   }, [task?.project, allAvailableUsers]);
 
   if (!task) {
-    return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-slate-900/40 backdrop-blur-sm animate-fade-in">
+    return createPortal(
+      <div className="fixed inset-0 z-[60] flex items-center justify-center p-6 bg-slate-900/40 backdrop-blur-sm overflow-hidden overscroll-none">
         <div className="p-8 rounded-3xl bg-white border border-slate-200 text-xs text-slate-500 flex items-center gap-3 shadow-2xl">
           <div className="w-5 h-5 border-2 border-[#FF6200] border-t-transparent rounded-full animate-spin" />
           <span className="font-semibold text-slate-800">Loading #{taskKey}...</span>
         </div>
-      </div>
+      </div>,
+      document.body
     );
   }
 
@@ -612,15 +669,17 @@ export function TaskDetailModal({
     task.project?.leadId === currentUser?.id ||
     task.project?.teamLeadId === currentUser?.id;
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 md:p-6 bg-slate-900/40 backdrop-blur-sm animate-fade-in">
+  return createPortal(
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-2 sm:p-4 md:p-6 bg-slate-900/40 backdrop-blur-sm overflow-hidden overscroll-none">
       <div
-        className={`relative w-full bg-white border border-slate-200 rounded-3xl shadow-2xl flex flex-col overflow-hidden text-slate-800 transition-all ${
-          isFullscreen ? "h-[98vh] max-w-[98vw]" : "h-[92vh] max-w-6xl"
+        className={`relative w-full bg-white border border-slate-200 rounded-3xl shadow-2xl flex flex-col overflow-hidden min-h-0 text-slate-800 transition-all ${
+          isFullscreen
+            ? "h-[96vh] supports-[height:100dvh]:h-[96dvh] max-w-[98vw]"
+            : "h-[90vh] supports-[height:100dvh]:h-[90dvh] max-w-6xl"
         }`}
       >
         {/* TOP BAR: Reference to OpenProject Screenshot #1 */}
-        <div className="px-6 py-3 border-b border-slate-200 bg-slate-50/80 flex items-center justify-between gap-4">
+        <div className="shrink-0 px-6 py-3 border-b border-slate-200 bg-slate-50/80 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0 flex-1">
             <button
               onClick={onClose}
@@ -746,7 +805,7 @@ export function TaskDetailModal({
         </div>
 
         {/* STATUS & META BAR: Reference to OpenProject Screenshot #1 */}
-        <div className="px-6 py-2.5 border-b border-gray-200 bg-white flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="shrink-0 px-6 py-2.5 border-b border-gray-200 bg-white flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex flex-wrap items-center gap-3">
             {/* Status Selector / Closed Task Lock */}
             {task.status === "CLOSED" && !isUserSuperAdmin ? (
@@ -840,7 +899,7 @@ export function TaskDetailModal({
 
         {/* Super Admin Reopen Banner for Closed Tasks */}
         {isUserSuperAdmin && task.status === "CLOSED" && (
-          <div className="mx-6 mt-3 p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex flex-wrap items-center justify-between gap-3 text-xs animate-fade-in shadow-sm">
+          <div className="shrink-0 mx-6 mt-3 p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex flex-wrap items-center justify-between gap-3 text-xs shadow-sm">
             <div className="flex items-center gap-2 text-amber-700">
               <ShieldAlert className="w-4 h-4 text-amber-500 flex-shrink-0" />
               <span>
@@ -859,9 +918,9 @@ export function TaskDetailModal({
         )}
 
         {/* 2-COLUMN MAIN CONTENT (Exact OpenProject Layout) */}
-        <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
+        <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
           {/* LEFT COLUMN: Description, People, Details */}
-          <div className="w-full md:w-1/2 overflow-y-auto p-6 space-y-6 border-b md:border-b-0 md:border-r border-gray-200">
+          <div className="w-full md:w-1/2 min-h-0 overflow-y-auto overflow-x-hidden p-6 space-y-6 border-b md:border-b-0 md:border-r border-gray-200">
             {/* Description Area */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
@@ -1205,9 +1264,9 @@ export function TaskDetailModal({
           </div>
 
           {/* RIGHT COLUMN: Tabs (ACTIVITY, FILES, RELATIONS, WATCHERS) - Exact OpenProject Screenshot #1 */}
-          <div className="w-full md:w-1/2 flex flex-col min-w-0 bg-gray-50/30">
+          <div className="w-full md:w-1/2 flex flex-col min-w-0 min-h-0 overflow-hidden bg-gray-50/30">
             {/* Tabs Header */}
-            <div className="flex border-b border-gray-200 px-6 bg-white overflow-x-auto">
+            <div className="shrink-0 flex border-b border-gray-200 px-6 bg-white overflow-x-auto">
               <button
                 onClick={() => setActiveTab("ACTIVITY")}
                 className={`py-3.5 px-4 text-xs font-bold transition-all border-b-2 whitespace-nowrap cursor-pointer ${
@@ -1271,7 +1330,7 @@ export function TaskDetailModal({
             </div>
 
             {/* TAB CONTENT AREA */}
-            <div className="flex-1 overflow-y-auto p-6 space-y-5">
+            <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-6 space-y-5">
               {/* TAB 1: ACTIVITY & COMMENTS TIMELINE (Screenshot #1 Reference) */}
               {activeTab === "ACTIVITY" && (
                 <div className="space-y-4">
@@ -1615,7 +1674,7 @@ export function TaskDetailModal({
                       Drag &amp; Drop multiple files here, or <span className="text-[#FF6200] underline">browse</span>
                     </div>
                     <p className="text-[11px] text-gray-500">
-                      Supports batch upload of images, documents, PDFs, zip archives, spreadsheets, and test artifacts
+                      Supports batch upload of images, videos, documents, PDFs, zip archives, spreadsheets, and test artifacts
                     </p>
                   </div>
 
@@ -1631,7 +1690,9 @@ export function TaskDetailModal({
                         No files attached to this task.
                       </div>
                     ) : (
-                      task.attachments.map((att: any) => (
+                      task.attachments.map((att: any) => {
+                        const attUrl = resolveStorageUrl(att.fileUrl);
+                        return (
                         <div
                           key={att.id}
                           className="flex items-center justify-between p-3 rounded-2xl bg-white border border-gray-200 shadow-sm text-xs"
@@ -1647,7 +1708,17 @@ export function TaskDetailModal({
                           </div>
                           <div className="flex items-center gap-1.5 flex-shrink-0">
                             <a
-                              href={att.fileUrl}
+                              href={attUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="p-2 rounded-xl border border-gray-200 hover:bg-gray-100 text-gray-600"
+                              title="Open attachment"
+                            >
+                              <Eye className="w-4 h-4" />
+                            </a>
+                            <a
+                              href={attUrl}
+                              download={att.fileName}
                               target="_blank"
                               rel="noreferrer"
                               className="p-2 rounded-xl border border-gray-200 hover:bg-gray-100 text-gray-600"
@@ -1655,11 +1726,16 @@ export function TaskDetailModal({
                             >
                               <Download className="w-4 h-4" />
                             </a>
-                            {(isUserSuperAdmin || att.uploadedById === currentUser?.id) && (
+                            {(isUserSuperAdmin ||
+                              isManager(currentUser) ||
+                              isTeamLead(currentUser?.role) ||
+                              task?.reporterId === currentUser?.id ||
+                              att.uploadedById === currentUser?.id ||
+                              att.uploadedBy?.id === currentUser?.id) && (
                               <button
                                 type="button"
                                 onClick={() => handleDeleteAttachment(att.id, att.fileName)}
-                                className="p-2 rounded-xl border border-red-500/30 hover:bg-red-500/15 text-red-500 transition-colors"
+                                className="p-2 rounded-xl border border-red-500/30 hover:bg-red-500/15 text-red-500 transition-colors cursor-pointer"
                                 title="Delete attachment"
                               >
                                 <Trash2 className="w-4 h-4" />
@@ -1667,7 +1743,8 @@ export function TaskDetailModal({
                             )}
                           </div>
                         </div>
-                      ))
+                        );
+                      })
                     )}
                   </div>
                 </div>
@@ -1854,13 +1931,13 @@ export function TaskDetailModal({
 
         {/* TAG FOR TESTING & STORY SHARE MODAL */}
         {isShareModalOpen && (
-          <div className="fixed inset-0 z-60 flex items-center justify-center p-3 sm:p-6 bg-slate-900/40 backdrop-blur-sm animate-fade-in">
+          <div className="fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-6 bg-slate-900/40 backdrop-blur-sm overflow-hidden overscroll-none">
             <form
               onSubmit={handleShareTask}
-              className="w-full max-w-xl rounded-3xl bg-white border border-slate-200 p-6 space-y-4 shadow-2xl max-h-[90vh] flex flex-col text-slate-800"
+              className="w-full max-w-xl rounded-3xl bg-white border border-slate-200 shadow-2xl max-h-[90vh] supports-[height:100dvh]:max-h-[90dvh] flex flex-col overflow-hidden text-slate-800"
             >
               {/* Header */}
-              <div className="flex items-center justify-between pb-3 border-b border-slate-200">
+              <div className="shrink-0 flex items-center justify-between px-6 pt-5 pb-3 border-b border-slate-200 bg-slate-50/60">
                 <div className="flex items-center gap-2.5">
                   <div className="p-2 rounded-xl bg-purple-50 border border-purple-200 text-purple-600">
                     <Sparkles className="w-5 h-5" />
@@ -1883,14 +1960,13 @@ export function TaskDetailModal({
                 </button>
               </div>
 
-              {shareSuccessMsg && (
-                <div className="p-3 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 text-xs font-semibold flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
-                  <span>{shareSuccessMsg}</span>
-                </div>
-              )}
-
-              <div className="flex-1 overflow-y-auto space-y-4 pr-1">
+              <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-6 py-4 space-y-4">
+                {shareSuccessMsg && (
+                  <div className="p-3 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 text-xs font-semibold flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+                    <span>{shareSuccessMsg}</span>
+                  </div>
+                )}
                 {/* 1. Tag Purpose Selection */}
                 <div className="space-y-1.5">
                   <label className="text-[11px] font-bold text-gray-700 uppercase tracking-wider">
@@ -2074,7 +2150,7 @@ export function TaskDetailModal({
               </div>
 
               {/* Modal Footer */}
-              <div className="flex items-center justify-between pt-3 border-t border-gray-100">
+              <div className="shrink-0 flex items-center justify-between px-6 py-3.5 border-t border-gray-100 bg-slate-50/70">
                 <span className="text-[10px] text-gray-400 font-mono">
                   {selectedShareUserIds.length} member(s) will receive instant in-app notification
                 </span>
@@ -2154,12 +2230,12 @@ export function TaskDetailModal({
 
         {/* Request Reopen Modal (Closed Task Lock) */}
         {isReopenModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fade-in text-slate-800">
+          <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm overflow-hidden overscroll-none text-slate-800">
             <form
               onSubmit={handleSendReopenRequest}
-              className="relative w-full max-w-md bg-white border border-slate-200 rounded-3xl shadow-2xl p-6 space-y-4 overflow-hidden"
+              className="relative w-full max-w-md bg-white border border-slate-200 rounded-3xl shadow-2xl max-h-[90vh] supports-[height:100dvh]:max-h-[90dvh] flex flex-col overflow-hidden"
             >
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="shrink-0 flex items-center justify-between border-b border-slate-100 px-6 pt-5 pb-3 bg-slate-50/60">
                 <div className="flex items-center gap-2">
                   <div className="p-2 rounded-xl bg-amber-50 text-amber-600 border border-amber-200">
                     <Unlock className="w-4 h-4" />
@@ -2181,6 +2257,7 @@ export function TaskDetailModal({
                   <X className="w-4 h-4" />
                 </button>
               </div>
+              <div className="flex-1 min-h-0 overflow-y-auto p-6 space-y-4">
 
               {reopenSuccessMsg ? (
                 <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold flex items-center gap-2">
@@ -2232,10 +2309,24 @@ export function TaskDetailModal({
                   </div>
                 </>
               )}
+              </div>
             </form>
           </div>
         )}
+
+        <ConfirmActionModal
+          isOpen={Boolean(pendingDeleteAtt)}
+          title="Delete Attachment"
+          message={`Are you sure you want to permanently delete "${pendingDeleteAtt?.fileName || ""}"?`}
+          confirmLabel="Delete File"
+          loading={isDeletingAtt}
+          onConfirm={confirmDeleteAttachment}
+          onClose={() => {
+            if (!isDeletingAtt) setPendingDeleteAtt(null);
+          }}
+        />
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

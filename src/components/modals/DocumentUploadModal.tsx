@@ -2,11 +2,13 @@
 
 import React, { useState, useRef } from "react";
 import { X, UploadCloud, FileText, Layers, Building, Tag, AlertCircle, CheckCircle2, Shield, FolderGit2 } from "lucide-react";
+import { ModalShell } from "@/components/modals/ModalShell";
+import { parseApiResponse } from "@/lib/utils";
 
 interface DocumentUploadModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onUploaded: () => void;
+  onUploaded: (createdDocs?: any) => void;
   initialDepartment?: string;
   initialCategory?: string;
   initialPhase?: number;
@@ -90,6 +92,7 @@ export function DocumentUploadModal({
       if (!title && selected[0]) {
         setTitle(selected[0].name.replace(/\.[^/.]+$/, ""));
       }
+      e.target.value = "";
     }
   };
 
@@ -128,12 +131,12 @@ export function DocumentUploadModal({
         body: formData,
       });
 
-      const json = await res.json();
-      if (json.success) {
+      const json = await parseApiResponse(res);
+      if (res.ok && json.success) {
         setTitle("");
         setDescription("");
         setFiles([]);
-        onUploaded();
+        onUploaded(json.data);
         onClose();
       } else {
         setErrorMsg(json.error?.message || "Failed to upload document(s)");
@@ -146,30 +149,43 @@ export function DocumentUploadModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fade-in text-slate-800">
-      <div className="relative w-full max-w-2xl max-h-[90vh] bg-white border border-slate-200 rounded-3xl shadow-2xl flex flex-col overflow-hidden">
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-[#FF6200]/10 border border-[#FF6200]/20 text-[#FF6200]">
-              <UploadCloud className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-base font-bold text-slate-900">Super Admin — Upload Documentation</h2>
-              <p className="text-xs text-slate-500">Publish official team guidelines, architecture, and phase documentation</p>
-            </div>
+    <ModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      titleId="document-upload-modal-title"
+      maxWidthClass="max-w-2xl"
+      roundedClass="rounded-3xl"
+      className="text-slate-800"
+    >
+      {/* Sticky Header (Always Visible) */}
+      <div className="shrink-0 flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-200 bg-slate-50">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="p-2.5 rounded-xl bg-[#FF6200]/10 border border-[#FF6200]/20 text-[#FF6200] shrink-0">
+            <UploadCloud className="w-5 h-5" />
           </div>
-
-          <button
-            onClick={onClose}
-            className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <div className="min-w-0">
+            <h2 id="document-upload-modal-title" className="text-sm sm:text-base font-bold text-slate-900 truncate">
+              Super Admin — Upload Documentation
+            </h2>
+            <p className="text-[11px] sm:text-xs text-slate-500 leading-snug">
+              Publish official team guidelines, architecture, and phase documentation
+            </p>
+          </div>
         </div>
 
-        {/* Content Form */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4 overflow-y-auto flex-1 text-xs">
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close modal"
+          className="shrink-0 p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+
+      {/* Form Wrapper: Independently Scrollable Body + Fixed Footer */}
+      <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden text-xs">
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain p-4 sm:p-6 space-y-4">
           {errorMsg && (
             <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 flex items-center gap-2">
               <AlertCircle className="w-4 h-4 flex-shrink-0" />
@@ -278,7 +294,7 @@ export function DocumentUploadModal({
           </div>
 
           {/* Row 4: Version, Status, Visibility */}
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className="block text-slate-700 font-semibold mb-1 font-mono text-[10px] uppercase">Version</label>
               <input
@@ -334,7 +350,7 @@ export function DocumentUploadModal({
           {/* Row 6: File Upload Area */}
           <div>
             <label className="block text-slate-700 font-semibold mb-1.5 font-mono text-[11px] uppercase">
-              File Attachment(s) * (PDF, DOCX, XLSX, TXT, JSON, Markdown, Images, ZIP)
+              File Attachment(s) * (PDF, DOCX, XLSX, Images, Video, TXT, JSON, Markdown, ZIP)
             </label>
             <div
               onDragOver={(e) => {
@@ -344,7 +360,7 @@ export function DocumentUploadModal({
               onDragLeave={() => setDragOver(false)}
               onDrop={handleFileDrop}
               onClick={() => fileInputRef.current?.click()}
-              className={`p-6 rounded-2xl border-2 border-dashed transition-all cursor-pointer text-center space-y-2 ${
+              className={`p-4 sm:p-6 rounded-2xl border-2 border-dashed transition-all cursor-pointer text-center space-y-2 ${
                 dragOver
                   ? "border-[#FF6200] bg-[#FF6200]/10"
                   : files.length > 0
@@ -370,7 +386,7 @@ export function DocumentUploadModal({
                 <div className="font-semibold text-slate-800 text-xs">
                   {files.length > 0 ? `${files.length} file(s) selected - click or drop to add more` : "Click to browse multiple files or drop them here"}
                 </div>
-                <div className="text-[10px] text-slate-500">Supported: PDF, DOC, DOCX, XLSX, TXT, JSON, MD, PNG, ZIP</div>
+                <div className="text-[10px] text-slate-500">Supported: PDF, DOC, DOCX, XLSX, Images, MP4/WEBM/MOV, TXT, JSON, MD, ZIP</div>
               </div>
             </div>
 
@@ -382,7 +398,7 @@ export function DocumentUploadModal({
                     key={i}
                     className="flex items-center justify-between px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs shadow-xs"
                   >
-                    <div className="flex items-center gap-2 truncate">
+                    <div className="flex items-center gap-2 min-w-0">
                       <FileText className="w-4 h-4 text-[#FF6200] flex-shrink-0" />
                       <span className="text-slate-800 truncate font-medium">{f.name}</span>
                       <span className="text-[10px] text-slate-500 flex-shrink-0">
@@ -406,25 +422,26 @@ export function DocumentUploadModal({
             )}
           </div>
 
-          {/* Footer Submit */}
-          <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-200">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-5 py-2.5 rounded-xl bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-200"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={loading}
-              className="px-6 py-2.5 rounded-xl bg-[#FF6200] hover:bg-[#e05600] text-white text-xs font-bold shadow-sm shadow-[#FF6200]/25 transition-all"
-            >
-              {loading ? "Publishing Document..." : "Publish to Vault"}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        </div>
+
+        {/* Fixed Modal Footer (Always Accessible at Bottom) */}
+        <div className="shrink-0 px-4 sm:px-6 py-3.5 sm:py-4 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-3 flex-wrap">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-5 py-2.5 rounded-xl bg-slate-100 border border-slate-200 text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-200 transition-colors whitespace-nowrap cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={loading}
+            className="px-6 py-2.5 rounded-xl bg-[#FF6200] hover:bg-[#e05600] text-white text-xs font-bold shadow-sm shadow-[#FF6200]/25 transition-all disabled:opacity-50 whitespace-nowrap cursor-pointer"
+          >
+            {loading ? "Publishing Document..." : "Publish to Vault"}
+          </button>
+        </div>
+      </form>
+    </ModalShell>
   );
 }

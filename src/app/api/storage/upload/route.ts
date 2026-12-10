@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUserFromRequest } from "@/lib/auth";
-import { uploadFileToStorage } from "@/lib/storage";
+import { uploadFileToStorage, inferMimeType } from "@/lib/storage";
+
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 export async function POST(request: NextRequest) {
   try {
@@ -22,7 +25,14 @@ export async function POST(request: NextRequest) {
       ...formData.getAll("file"),
     ] as (File | null)[];
 
-    const files = rawFiles.filter((f): f is File => f !== null && typeof f === "object" && typeof f.name === "string" && f.size > 0);
+    const files = rawFiles.filter(
+      (f): f is File =>
+        f !== null &&
+        typeof f === "object" &&
+        typeof f.name === "string" &&
+        f.name.trim().length > 0 &&
+        typeof (f as any).arrayBuffer === "function"
+    );
 
     if (files.length === 0) {
       return NextResponse.json({ success: false, error: { code: "NO_FILE", message: "No files provided for upload" } }, { status: 400 });
@@ -56,7 +66,7 @@ export async function POST(request: NextRequest) {
 
     // Upload all files in parallel
     const uploadPromises = files.map(async (file) => {
-      const uploaded = await uploadFileToStorage(file, file.name, file.type || "application/octet-stream", folder);
+      const uploaded = await uploadFileToStorage(file, file.name, inferMimeType(file.name, file.type), folder);
 
       const attachment = await prisma.attachment.create({
         data: {
@@ -74,7 +84,7 @@ export async function POST(request: NextRequest) {
         },
       });
 
-      await prisma.auditLog.create({
+      void prisma.auditLog.create({
         data: {
           userId: currentUser.id,
           action: "FILE_UPLOADED",

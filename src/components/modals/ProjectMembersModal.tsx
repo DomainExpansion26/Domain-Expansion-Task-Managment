@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { ModalShell } from "@/components/modals/ModalShell";
 import {
   X,
   Users,
@@ -176,34 +177,41 @@ export function ProjectMembersModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fade-in">
-      <div className="relative w-full max-w-2xl max-h-[90vh] bg-white border border-slate-200 rounded-3xl shadow-2xl flex flex-col overflow-hidden text-slate-800">
-        {/* Modal Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-[#FF6200]/10 text-[#FF6200] border border-[#FF6200]/20">
-              <Users className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-base font-bold text-slate-900">Project Team & Member Assignment</h2>
-                <span className="font-mono text-xs font-bold text-[#FF6200] bg-[#FF6200]/10 px-2 py-0.5 rounded border border-[#FF6200]/20">
-                  {projectKey}
-                </span>
-              </div>
-              <p className="text-xs text-slate-500">{projectName}</p>
-            </div>
+    <ModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      titleId="project-members-modal-title"
+      maxWidthClass="max-w-2xl"
+      roundedClass="rounded-3xl"
+    >
+      {/* Modal Header */}
+      <div className="shrink-0 flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
+        <div className="flex items-center gap-3">
+          <div className="p-2 rounded-xl bg-[#FF6200]/10 text-[#FF6200] border border-[#FF6200]/20">
+            <Users className="w-5 h-5" />
           </div>
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-slate-200 text-slate-500 hover:text-slate-800 transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div>
+            <div className="flex items-center gap-2">
+              <h2 id="project-members-modal-title" className="text-base font-bold text-slate-900">
+                Project Team & Member Assignment
+              </h2>
+              <span className="font-mono text-xs font-bold text-[#FF6200] bg-[#FF6200]/10 px-2 py-0.5 rounded border border-[#FF6200]/20">
+                {projectKey}
+              </span>
+            </div>
+            <p className="text-xs text-slate-500">{projectName}</p>
+          </div>
         </div>
+        <button
+          onClick={onClose}
+          className="p-1.5 rounded-lg hover:bg-slate-200 text-slate-500 hover:text-slate-800 transition-colors"
+        >
+          <X className="w-5 h-5" />
+        </button>
+      </div>
 
-        {/* Modal Content */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-5 text-xs">
+      {/* Modal Content */}
+      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-6 space-y-5 text-xs">
           {error && (
             <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-red-700 flex items-center gap-2.5">
               <AlertCircle className="w-4 h-4 flex-shrink-0" />
@@ -370,16 +378,15 @@ export function ProjectMembersModal({
           </div>
         </div>
 
-        {/* Modal Footer */}
-        <div className="px-6 py-4 border-t border-slate-200 bg-slate-50 flex items-center justify-end">
-          <button
-            onClick={onClose}
-            className="px-5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold transition-colors"
-          >
-            Close
-          </button>
-        </div>
+      {/* Modal Footer */}
+      <div className="shrink-0 px-6 py-4 border-t border-slate-200 bg-slate-50 flex items-center justify-end">
+        <button
+          onClick={onClose}
+          className="px-5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold transition-colors"
+        >
+          Close
+        </button>
       </div>
-    </div>
+    </ModalShell>
   );
 }

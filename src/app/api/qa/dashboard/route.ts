@@ -53,6 +53,7 @@ export async function GET(request: NextRequest) {
 
     const counts = {
       totalBugs: allBugs.length,
+      newBugs: allBugs.filter((b) => b.status === "NEW").length,
       open: allBugs.filter((b) => b.status === "OPEN" || b.status === "ASSIGNED").length,
       inProgress: allBugs.filter((b) => b.status === "IN_PROGRESS").length,
       readyForTesting: allBugs.filter((b) => b.status === "READY_FOR_TESTING").length,
@@ -60,7 +61,14 @@ export async function GET(request: NextRequest) {
       failed: allBugs.filter((b) => b.status === "FAILED" || b.status === "REOPENED").length,
       passed: allBugs.filter((b) => b.status === "PASSED").length,
       closed: allBugs.filter((b) => b.status === "CLOSED").length,
-      critical: allBugs.filter((b) => (b.priority === "CRITICAL" || b.severity === "CRITICAL") && b.status !== "CLOSED" && b.status !== "PASSED").length,
+      rejected: allBugs.filter((b) => b.status === "REJECTED").length,
+      critical: allBugs.filter(
+        (b) =>
+          (b.priority === "CRITICAL" || b.severity === "CRITICAL") &&
+          b.status !== "CLOSED" &&
+          b.status !== "PASSED" &&
+          b.status !== "REJECTED"
+      ).length,
     };
 
     // Grouping by Developer

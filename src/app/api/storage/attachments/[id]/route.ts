@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUserFromRequest } from "@/lib/auth";
-import { isSuperAdmin } from "@/lib/permissions";
+import { isSuperAdmin, isManager, isTeamLead } from "@/lib/permissions";
+import { deleteFileFromStorage } from "@/lib/storage";
 
 export async function DELETE(
   request: NextRequest,
@@ -26,6 +27,10 @@ export async function DELETE(
 
     const attachment = await prisma.attachment.findUnique({
       where: { id },
+      include: {
+        task: { select: { reporterId: true } },
+        bug: { select: { createdById: true } },
+      },
     });
 
     if (!attachment) {
@@ -35,12 +40,20 @@ export async function DELETE(
       );
     }
 
-    const isSuper = isSuperAdmin(currentUser.role);
+    const canManage = isSuperAdmin(currentUser) || isManager(currentUser) || isTeamLead(currentUser.role);
     const isOwner = attachment.uploadedById === currentUser.id;
+    const isParentCreator =
+      attachment.task?.reporterId === currentUser.id || attachment.bug?.createdById === currentUser.id;
 
-    if (!isSuper && !isOwner) {
+    if (!canManage && !isOwner && !isParentCreator) {
       return NextResponse.json(
-        { success: false, error: { code: "FORBIDDEN", message: "Only attachment uploader or Super Admin can delete this file" } },
+        {
+          success: false,
+          error: {
+            code: "FORBIDDEN",
+            message: "Only the uploader, task/bug creator, Team Lead, Manager, or Super Admin can delete this file",
+          },
+        },
         { status: 403 }
       );
     }
@@ -48,6 +61,8 @@ export async function DELETE(
     await prisma.attachment.delete({
       where: { id },
     });
+
+    await deleteFileFromStorage({ fileUrl: attachment.fileUrl });
 
     return NextResponse.json({
       success: true,

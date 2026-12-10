@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import {
   X,
   Bug,
@@ -32,8 +33,11 @@ import {
   Terminal,
   RotateCcw,
 } from "lucide-react";
-import { getPriorityColor, getStatusColor, formatDateTime, getInitials, getAvatarGradient } from "@/lib/utils";
+import { getPriorityColor, getStatusColor, formatDateTime, getInitials, getAvatarGradient, parseApiResponse, resolveStorageUrl } from "@/lib/utils";
+import { isSuperAdmin, isManager, isTeamLead } from "@/lib/permissions";
 import { QABugFailModal } from "@/components/modals/QABugFailModal";
+import { ConfirmActionModal } from "@/components/modals/ConfirmActionModal";
+import { ModalShell } from "@/components/modals/ModalShell";
 
 interface BugDetailModalProps {
   bugKey: string;
@@ -65,7 +69,13 @@ export function BugDetailModal({
   const [isSavingCommentEdit, setIsSavingCommentEdit] = useState(false);
   const [isUploadingFiles, setIsUploadingFiles] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [pendingDeleteAtt, setPendingDeleteAtt] = useState<{ id: string; fileName: string } | null>(null);
+  const [isDeletingAtt, setIsDeletingAtt] = useState(false);
   const [isFailModalOpen, setIsFailModalOpen] = useState(false);
+  const [isRejectModalOpen, setIsRejectModalOpen] = useState(false);
+  const [rejectReason, setRejectReason] = useState("");
+  const [rejectComment, setRejectComment] = useState("");
+  const [isSubmittingReject, setIsSubmittingReject] = useState(false);
   const [copied, setCopied] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -92,9 +102,25 @@ export function BugDetailModal({
         method: "POST",
         body: formData,
       });
-      const json = await res.json();
-      if (json.success) {
-        fetchBugDetails();
+      const json = await parseApiResponse(res);
+      if (res.ok && json.success) {
+        const uploadedList = Array.isArray(json.attachments)
+          ? json.attachments
+          : json.data
+            ? [json.data]
+            : [];
+        if (uploadedList.length > 0) {
+          setBug((prev: any) => {
+            if (!prev) return prev;
+            const existingIds = new Set((prev.attachments || []).map((a: any) => a.id));
+            const newItems = uploadedList.filter((a: any) => !existingIds.has(a.id));
+            return {
+              ...prev,
+              attachments: [...newItems, ...(prev.attachments || [])],
+            };
+          });
+        }
+        fetchBugDetails(false);
         if (onBugUpdated) onBugUpdated();
       } else {
         setUploadError(json.error?.message || "Failed to upload file(s)");
@@ -107,9 +133,9 @@ export function BugDetailModal({
     }
   };
 
-  const fetchBugDetails = async () => {
+  const fetchBugDetails = async (showLoader = true) => {
     if (!bugKey) return;
-    setLoading(true);
+    if (showLoader) setLoading(true);
     try {
       const res = await fetch(`/api/qa/bugs/${bugKey}`);
       const json = await res.json();
@@ -119,7 +145,7 @@ export function BugDetailModal({
     } catch (err) {
       console.error("Failed to load bug details:", err);
     } finally {
-      setLoading(false);
+      if (showLoader) setLoading(false);
     }
   };
 
@@ -128,6 +154,24 @@ export function BugDetailModal({
       fetchBugDetails();
     }
   }, [isOpen, bugKey]);
+
+  const handleRejectConfirm = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!rejectReason.trim() || isSubmittingReject) return;
+    setIsSubmittingReject(true);
+    try {
+      await handleUpdateBug({
+        status: "REJECTED",
+        rejectionReason: rejectReason.trim(),
+        rejectionComment: rejectComment.trim() || undefined,
+      });
+      setIsRejectModalOpen(false);
+      setRejectReason("");
+      setRejectComment("");
+    } finally {
+      setIsSubmittingReject(false);
+    }
+  };
 
   if (!isOpen) return null;
 
@@ -212,22 +256,44 @@ export function BugDetailModal({
   };
 
   // Handle Delete Attachment
-  const handleDeleteAttachment = async (attachmentId: string, fileName: string) => {
-    if (!confirm(`Are you sure you want to delete attachment "${fileName}"?`)) return;
+  const handleDeleteAttachment = (attachmentId: string, fileName: string) => {
+    setUploadError(null);
+    setPendingDeleteAtt({ id: attachmentId, fileName });
+  };
+
+  const confirmDeleteAttachment = async () => {
+    if (!pendingDeleteAtt || isDeletingAtt) return;
+    const { id: attachmentId } = pendingDeleteAtt;
+    setIsDeletingAtt(true);
+    setUploadError(null);
 
     try {
       const res = await fetch(`/api/storage/attachments/${attachmentId}`, {
         method: "DELETE",
       });
-      const json = await res.json();
-      if (json.success) {
-        fetchBugDetails();
+      const json = await parseApiResponse(res);
+      if (res.ok && json.success) {
+        setBug((prev: any) =>
+          prev
+            ? {
+                ...prev,
+                attachments: (prev.attachments || []).filter((a: any) => a.id !== attachmentId),
+              }
+            : prev
+        );
+        setPendingDeleteAtt(null);
+        fetchBugDetails(false);
         if (onBugUpdated) onBugUpdated();
       } else {
-        alert(json.error?.message || "Failed to delete attachment");
+        setUploadError(json.error?.message || "Failed to delete attachment");
+        setPendingDeleteAtt(null);
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error("Delete attachment error:", err);
+      setUploadError(err?.message || "Failed to delete attachment");
+      setPendingDeleteAtt(null);
+    } finally {
+      setIsDeletingAtt(false);
     }
   };
 
@@ -305,6 +371,8 @@ export function BugDetailModal({
 
   const getBugStatusBadge = (status: string) => {
     switch (status) {
+      case "NEW":
+        return "bg-sky-50 border-sky-200 text-sky-700";
       case "FAILED":
         return "bg-red-50 border-red-200 text-red-600";
       case "PASSED":
@@ -317,6 +385,8 @@ export function BugDetailModal({
         return "bg-blue-50 border-blue-200 text-blue-700";
       case "ASSIGNED":
         return "bg-amber-50 border-amber-200 text-amber-700";
+      case "REJECTED":
+        return "bg-rose-50 border-rose-300 text-rose-700";
       case "CLOSED":
         return "bg-slate-100 border-slate-200 text-slate-600";
       default:
@@ -325,96 +395,104 @@ export function BugDetailModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/40 backdrop-blur-sm animate-fade-in">
-      <div className="relative w-full max-w-5xl bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden flex flex-col h-[92vh]">
-        {/* Top Header Bar */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="p-2 rounded-xl bg-red-50 border border-red-200 text-red-600 flex-shrink-0">
-              <Bug className="w-5 h-5" />
-            </div>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="font-mono text-xs font-black text-red-600 tracking-wider">
-                  {bug?.bugKey || bugKey}
-                </span>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold border uppercase tracking-wider bg-red-50 border-red-200 text-red-600">
-                  Bug
-                </span>
-                <span
-                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border uppercase tracking-wider ${getBugStatusBadge(
-                    bug?.status || "OPEN"
-                  )}`}
-                >
-                  {bug?.status?.replace(/_/g, " ")}
-                </span>
-                {bug?.priority && (
-                  <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${getPriorityColor(bug.priority)}`}>
-                    {bug.priority}
-                  </span>
-                )}
-              </div>
-              <h1 className="text-base sm:text-lg font-bold text-slate-900 truncate mt-0.5">
-                {bug?.title || "Loading defect details..."}
-              </h1>
-            </div>
+    <ModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      titleId="bug-detail-modal-title"
+      maxWidthClass="max-w-5xl"
+      roundedClass="rounded-2xl"
+      className="h-[90vh] supports-[height:100dvh]:h-[90dvh]"
+    >
+      {/* Top Header Bar */}
+      <div className="shrink-0 flex items-center justify-between gap-3 px-4 sm:px-6 py-4 border-b border-slate-200 bg-slate-50">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="p-2 rounded-xl bg-red-50 border border-red-200 text-red-600 flex-shrink-0">
+            <Bug className="w-5 h-5" />
           </div>
-
-          <div className="flex items-center gap-2 flex-shrink-0">
-            <button
-              onClick={copyBugKey}
-              className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
-              title="Copy Bug Link"
-            >
-              {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-              <span>{copied ? "Copied" : "Share"}</span>
-            </button>
-
-            {/* Delete Defect Button */}
-            {(currentUser?.role === "SUPER_ADMIN" || currentUser?.role === "MANAGER" || currentUser?.role === "QA" || bug?.createdById === currentUser?.id) && (
-              <button
-                type="button"
-                disabled={isDeletingBug}
-                onClick={handleDeleteBug}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-xs font-bold text-red-600 transition-all cursor-pointer disabled:opacity-50"
-                title="Permanently delete this defect"
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="font-mono text-xs font-black text-red-600 tracking-wider">
+                {bug?.bugKey || bugKey}
+              </span>
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold border uppercase tracking-wider bg-red-50 border-red-200 text-red-600">
+                Bug
+              </span>
+              <span
+                className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border uppercase tracking-wider ${getBugStatusBadge(
+                  bug?.status || "NEW"
+                )}`}
               >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span>{isDeletingBug ? "Deleting..." : "Delete"}</span>
-              </button>
-            )}
-
-            <button
-              onClick={onClose}
-              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
-            >
-              <X className="w-5 h-5" />
-            </button>
+                {bug?.status?.replace(/_/g, " ")}
+              </span>
+              {bug?.priority && (
+                <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${getPriorityColor(bug.priority)}`}>
+                  {bug.priority}
+                </span>
+              )}
+            </div>
+            <h1 id="bug-detail-modal-title" className="text-base sm:text-lg font-bold text-slate-900 truncate mt-0.5">
+              {bug?.title || "Loading defect details..."}
+            </h1>
           </div>
         </div>
 
-        {/* Workflow Action Command Strip */}
-        <div className="px-6 py-2.5 border-b border-slate-200 bg-slate-100/70 flex items-center justify-between gap-3 overflow-x-auto">
+        <div className="flex items-center gap-2 flex-shrink-0">
+          <button
+            onClick={copyBugKey}
+            className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors cursor-pointer"
+            title="Copy Bug Link"
+          >
+            {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+            <span>{copied ? "Copied" : "Share"}</span>
+          </button>
+
+          {/* Delete Defect Button */}
+          {(currentUser?.role === "SUPER_ADMIN" || currentUser?.role === "MANAGER" || currentUser?.role === "QA" || bug?.createdById === currentUser?.id) && (
+            <button
+              type="button"
+              disabled={isDeletingBug}
+              onClick={handleDeleteBug}
+              className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-xs font-bold text-red-600 transition-all cursor-pointer disabled:opacity-50"
+              title="Permanently delete this defect"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>{isDeletingBug ? "Deleting..." : "Delete"}</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close defect details"
+            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+      </div>
+
+      {/* Workflow Action Command Strip */}
+      <div className="shrink-0 px-4 sm:px-6 py-2.5 border-b border-slate-200 bg-slate-100/70 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-xs font-semibold text-slate-600">
             <span>Workflow Actions:</span>
             {/* Developer Actions */}
-            {(bug?.status === "OPEN" || bug?.status === "ASSIGNED") && (
+            {(bug?.status === "NEW" || bug?.status === "OPEN" || bug?.status === "ASSIGNED") && (
               <button
                 onClick={() => handleUpdateBug({ status: "IN_PROGRESS" })}
-                className="flex items-center gap-1 px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition-colors"
+                className="flex items-center gap-1 px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition-colors cursor-pointer"
               >
                 <Play className="w-3.5 h-3.5" />
                 <span>Start Working</span>
               </button>
             )}
 
-            {bug?.status === "IN_PROGRESS" && (
+            {(bug?.status === "NEW" || bug?.status === "OPEN" || bug?.status === "ASSIGNED" || bug?.status === "IN_PROGRESS") && (
               <button
                 onClick={() => handleUpdateBug({ status: "READY_FOR_TESTING" })}
-                className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs shadow-md shadow-purple-600/20 transition-all"
+                className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs shadow-md shadow-purple-600/20 transition-all cursor-pointer"
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>Mark Ready for Testing</span>
+                <span>Ready for Testing</span>
               </button>
             )}
 
@@ -422,7 +500,7 @@ export function BugDetailModal({
             {bug?.status === "READY_FOR_TESTING" && (
               <button
                 onClick={() => handleUpdateBug({ status: "IN_TESTING" })}
-                className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs transition-colors"
+                className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs transition-colors cursor-pointer"
               >
                 <Terminal className="w-3.5 h-3.5" />
                 <span>Start Testing</span>
@@ -433,14 +511,14 @@ export function BugDetailModal({
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => handleUpdateBug({ status: "PASSED" })}
-                  className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md shadow-emerald-600/20 transition-all"
+                  className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md shadow-emerald-600/20 transition-all cursor-pointer"
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>Pass Bug</span>
                 </button>
                 <button
                   onClick={() => setIsFailModalOpen(true)}
-                  className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-red-600 hover:bg-red-500 text-white font-bold text-xs shadow-md shadow-red-600/20 transition-all"
+                  className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-red-600 hover:bg-red-500 text-white font-bold text-xs shadow-md shadow-red-600/20 transition-all cursor-pointer"
                 >
                   <XCircle className="w-3.5 h-3.5" />
                   <span>Fail Bug</span>
@@ -448,34 +526,52 @@ export function BugDetailModal({
               </div>
             )}
 
-            {bug?.status === "FAILED" && (
+            {(bug?.status === "FAILED" || bug?.status === "REJECTED") && (
               <button
                 onClick={() => handleUpdateBug({ status: "IN_PROGRESS" })}
-                className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs transition-colors"
+                className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs transition-colors cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Reopen / Fix Defect</span>
               </button>
             )}
 
-            {bug?.status === "PASSED" && (
+            {bug?.status && bug.status !== "REJECTED" && bug.status !== "CLOSED" && bug.status !== "PASSED" && (
+              <button
+                onClick={() => setIsRejectModalOpen(true)}
+                className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs transition-colors cursor-pointer"
+              >
+                <XCircle className="w-3.5 h-3.5" />
+                <span>Reject</span>
+              </button>
+            )}
+
+            {bug?.status && bug.status !== "CLOSED" && (
               <button
                 onClick={() => handleUpdateBug({ status: "CLOSED" })}
-                className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs transition-colors"
+                className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs transition-colors cursor-pointer"
               >
                 <ShieldCheck className="w-3.5 h-3.5" />
-                <span>Close Defect</span>
+                <span>Close</span>
               </button>
             )}
           </div>
 
-          <div className="flex items-center gap-2">
-            <span className="text-[11px] text-[#888898]">Override:</span>
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="text-[11px] text-[#888898]">Status:</span>
             <select
-              value={bug?.status || "OPEN"}
-              onChange={(e) => handleUpdateBug({ status: e.target.value })}
+              value={bug?.status || "NEW"}
+              onChange={(e) => {
+                const next = e.target.value;
+                if (next === "REJECTED") {
+                  setIsRejectModalOpen(true);
+                } else {
+                  handleUpdateBug({ status: next });
+                }
+              }}
               className="px-2.5 py-1 rounded-lg bg-[#222] border border-[#333] text-xs text-white focus:outline-none"
             >
+              <option value="NEW">New</option>
               <option value="OPEN">Open</option>
               <option value="ASSIGNED">Assigned</option>
               <option value="IN_PROGRESS">In Progress</option>
@@ -483,15 +579,16 @@ export function BugDetailModal({
               <option value="IN_TESTING">In Testing</option>
               <option value="FAILED">Failed</option>
               <option value="PASSED">Passed</option>
+              <option value="REJECTED">Rejected</option>
               <option value="CLOSED">Closed</option>
             </select>
           </div>
         </div>
 
-        {/* Main Content Split Panel */}
-        <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
-          {/* Left Main Scrollable Area */}
-          <div className="flex-1 overflow-y-auto p-6 space-y-6 border-r border-[#2E2E2E]">
+      {/* Main Content Split Panel */}
+      <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-y-auto md:overflow-hidden">
+        {/* Left Main Scrollable Area */}
+        <div className="flex-1 min-h-0 md:overflow-y-auto p-4 sm:p-6 space-y-6 md:border-r border-slate-200">
             {/* Related Task Breadcrumb / Card */}
             {bug?.relatedTask && (
               <div
@@ -845,15 +942,17 @@ export function BugDetailModal({
                         No attachments uploaded for this defect yet.
                       </div>
                     ) : (
-                      bug.attachments.map((att: any) => (
+                      bug.attachments.map((att: any) => {
+                        const attUrl = resolveStorageUrl(att.fileUrl);
+                        return (
                         <div
                           key={att.id}
-                          className="flex items-center justify-between p-3 rounded-2xl bg-white border border-slate-200 shadow-xs text-xs"
+                          className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-white border border-slate-200 shadow-xs text-xs"
                         >
-                          <div className="flex items-center gap-3">
-                            <File className="w-5 h-5 text-[#FF6200]" />
-                            <div>
-                              <div className="font-bold text-slate-800">{att.fileName}</div>
+                          <div className="flex items-center gap-3 min-w-0">
+                            <File className="w-5 h-5 text-[#FF6200] flex-shrink-0" />
+                            <div className="min-w-0">
+                              <div className="font-bold text-slate-800 truncate">{att.fileName}</div>
                               <div className="text-[10px] text-slate-500">
                                 {(att.fileSize / 1024).toFixed(1)} KB &bull; Uploaded on {formatDateTime(att.createdAt)}
                               </div>
@@ -861,7 +960,17 @@ export function BugDetailModal({
                           </div>
                           <div className="flex items-center gap-1.5 flex-shrink-0">
                             <a
-                              href={att.fileUrl}
+                              href={attUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="p-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-600 hover:text-slate-900 transition-colors"
+                              title="Open attachment"
+                            >
+                              <ExternalLink className="w-4 h-4" />
+                            </a>
+                            <a
+                              href={attUrl}
+                              download={att.fileName}
                               target="_blank"
                               rel="noreferrer"
                               className="p-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-600 hover:text-slate-900 transition-colors"
@@ -869,11 +978,16 @@ export function BugDetailModal({
                             >
                               <Download className="w-4 h-4" />
                             </a>
-                            {(currentUser?.role === "SUPER_ADMIN" || att.uploadedById === currentUser?.id) && (
+                            {(isSuperAdmin(currentUser) ||
+                              isManager(currentUser) ||
+                              isTeamLead(currentUser?.role) ||
+                              bug?.createdById === currentUser?.id ||
+                              att.uploadedById === currentUser?.id ||
+                              att.uploadedBy?.id === currentUser?.id) && (
                               <button
                                 type="button"
                                 onClick={() => handleDeleteAttachment(att.id, att.fileName)}
-                                className="p-2 rounded-xl border border-red-200 hover:bg-red-50 text-red-500 transition-colors"
+                                className="p-2 rounded-xl border border-red-200 hover:bg-red-50 text-red-500 transition-colors cursor-pointer"
                                 title="Delete attachment"
                               >
                                 <Trash2 className="w-4 h-4" />
@@ -881,7 +995,8 @@ export function BugDetailModal({
                             )}
                           </div>
                         </div>
-                      ))
+                        );
+                      })
                     )}
                   </div>
                 </div>
@@ -889,8 +1004,8 @@ export function BugDetailModal({
             </div>
           </div>
 
-          {/* Right Properties Panel */}
-          <div className="w-full md:w-80 bg-slate-50 border-l border-slate-200 p-6 space-y-5 overflow-y-auto">
+        {/* Right Properties Panel */}
+        <div className="w-full md:w-80 shrink-0 bg-slate-50 border-t md:border-t-0 md:border-l border-slate-200 p-4 sm:p-6 space-y-5 md:overflow-y-auto min-h-0">
             <h3 className="text-xs font-mono font-bold text-slate-500 uppercase tracking-wider">
               Defect Properties
             </h3>
@@ -990,7 +1105,6 @@ export function BugDetailModal({
               </div>
             </div>
           </div>
-        </div>
       </div>
 
       {/* QA Fail Modal */}
@@ -1002,6 +1116,83 @@ export function BugDetailModal({
         developerName={bug?.assignedTo?.name}
         onConfirmFail={handleFailConfirm}
       />
-    </div>
+
+      <ConfirmActionModal
+        isOpen={Boolean(pendingDeleteAtt)}
+        title="Delete Attachment"
+        message={`Are you sure you want to permanently delete "${pendingDeleteAtt?.fileName || ""}"?`}
+        confirmLabel="Delete File"
+        loading={isDeletingAtt}
+        onConfirm={confirmDeleteAttachment}
+        onClose={() => {
+          if (!isDeletingAtt) setPendingDeleteAtt(null);
+        }}
+      />
+
+      {isRejectModalOpen && typeof document !== "undefined" && createPortal(
+        <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in text-slate-800 overscroll-none">
+          <div className="relative w-full max-w-md max-h-[90vh] bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+            <div className="shrink-0 flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
+              <div className="flex items-center gap-2">
+                <XCircle className="w-4 h-4 text-rose-600" />
+                <h3 className="text-sm font-bold text-slate-900">Reject Bug {bug?.bugKey || bugKey}</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsRejectModalOpen(false)}
+                className="p-1 rounded-lg hover:bg-slate-200 text-slate-400 hover:text-slate-700"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <form onSubmit={handleRejectConfirm} className="p-6 space-y-4 text-xs overflow-y-auto flex-1 min-h-0">
+              <div>
+                <label className="block text-slate-700 font-semibold mb-1.5">
+                  Rejection Reason <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={rejectReason}
+                  onChange={(e) => setRejectReason(e.target.value)}
+                  placeholder="e.g. Cannot reproduce on Staging / Working as designed / Duplicate"
+                  className="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-300 text-slate-900 focus:outline-none focus:border-rose-500"
+                  autoFocus
+                />
+              </div>
+              <div>
+                <label className="block text-slate-700 font-semibold mb-1.5">
+                  Additional Explanation (Optional)
+                </label>
+                <textarea
+                  rows={3}
+                  value={rejectComment}
+                  onChange={(e) => setRejectComment(e.target.value)}
+                  placeholder="Provide verification notes or environment details for audit accountability..."
+                  className="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-300 text-slate-900 focus:outline-none focus:border-rose-500"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setIsRejectModalOpen(false)}
+                  className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmittingReject || !rejectReason.trim()}
+                  className="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold disabled:opacity-50 cursor-pointer"
+                >
+                  {isSubmittingReject ? "Rejecting..." : "Confirm Rejection"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>,
+        document.body
+      )}
+    </ModalShell>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   X,
   Shield,
@@ -22,7 +23,7 @@ import {
   FileImage,
   Loader2,
 } from "lucide-react";
-import { formatDate, formatDateTime, getInitials, getAvatarGradient } from "@/lib/utils";
+import { formatDate, formatDateTime, getInitials, getAvatarGradient, resolveStorageUrl } from "@/lib/utils";
 import { isSuperAdmin, isManager, isTeamLead } from "@/lib/permissions";
 
 interface DocumentViewerModalProps {
@@ -44,12 +45,28 @@ export function DocumentViewerModal({
   const [textContent, setTextContent] = useState<string | null>(null);
   const [loadingContent, setLoadingContent] = useState(false);
   const [contentError, setContentError] = useState<string | null>(null);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isOpen]);
 
   const superAdmin = isSuperAdmin(currentUser?.role || currentUser);
   const canManage = superAdmin || isManager(currentUser?.role || currentUser) || isTeamLead(currentUser?.role || currentUser);
 
   const fileExt = document?.fileName?.split(".").pop()?.toLowerCase() || "";
-  const isImage = ["jpg", "jpeg", "png", "webp", "gif", "svg", "bmp"].includes(fileExt);
+  const fileUrl = resolveStorageUrl(document?.fileUrl);
+  const isImage = ["jpg", "jpeg", "png", "webp", "gif", "svg", "bmp", "avif"].includes(fileExt);
+  const isVideo = ["mp4", "webm", "mov", "m4v", "ogv", "ogg"].includes(fileExt);
   const isPDF = fileExt === "pdf";
   const isTextOrCode = [
     "txt",
@@ -76,7 +93,7 @@ export function DocumentViewerModal({
 
   // Fetch readable text content for text/code/json/markdown documents
   useEffect(() => {
-    if (!isOpen || !document || !document.fileUrl) {
+    if (!isOpen || !document || !fileUrl) {
       setTextContent(null);
       return;
     }
@@ -84,7 +101,7 @@ export function DocumentViewerModal({
     if (isTextOrCode) {
       setLoadingContent(true);
       setContentError(null);
-      fetch(document.fileUrl)
+      fetch(fileUrl)
         .then(async (res) => {
           if (!res.ok) throw new Error(`HTTP Error ${res.status}`);
           const text = await res.text();
@@ -100,7 +117,7 @@ export function DocumentViewerModal({
     } else {
       setTextContent(null);
     }
-  }, [isOpen, document?.id, document?.fileUrl, isTextOrCode]);
+  }, [isOpen, document?.id, fileUrl, isTextOrCode]);
 
   // Content Protection: Prevent Keyboard Copying, Inspect, Print, Save shortcuts
   useEffect(() => {
@@ -133,11 +150,11 @@ export function DocumentViewerModal({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, onClose]);
 
-  if (!isOpen || !document) return null;
+  if (!isOpen || !document || !mounted) return null;
 
   const watermarkText = `${currentUser?.email || "team"} • INTERNAL ONLY • ${new Date().toLocaleDateString()}`;
 
-  return (
+  return createPortal(
     <div
       onContextMenu={(e) => {
         e.preventDefault();
@@ -145,7 +162,9 @@ export function DocumentViewerModal({
         setWarningMessage("🔒 Right-click context menu is disabled on confidential documents.");
         setTimeout(() => setWarningMessage(""), 3000);
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 md:p-8 bg-slate-900/40 backdrop-blur-md animate-fade-in select-none overflow-y-auto"
+      className={`fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/40 backdrop-blur-md select-none overflow-hidden overscroll-none ${
+        isFullscreen ? "p-0" : "p-3 sm:p-5 md:p-8"
+      }`}
       style={{
         userSelect: "none",
         WebkitUserSelect: "none",
@@ -153,10 +172,11 @@ export function DocumentViewerModal({
       }}
     >
       <div
-        className={`relative bg-slate-50 border border-slate-200 rounded-2xl md:rounded-3xl shadow-2xl flex flex-col overflow-hidden transition-all duration-200 my-auto ${isFullscreen
-          ? "w-full h-full rounded-none"
-          : "w-full max-w-5xl h-[88vh] max-h-[850px]"
-          }`}
+        className={`relative bg-slate-50 border border-slate-200 shadow-2xl flex flex-col overflow-hidden transition-all duration-200 min-h-0 ${
+          isFullscreen
+            ? "w-full h-full rounded-none"
+            : "w-full max-w-5xl rounded-2xl md:rounded-3xl h-[90vh] supports-[height:100dvh]:h-[90dvh] max-h-[850px]"
+        }`}
       >
         {/* Security Warning Toast */}
         {warningMessage && (
@@ -167,7 +187,7 @@ export function DocumentViewerModal({
         )}
 
         {/* Modal Top Bar */}
-        <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-slate-200 bg-[#18181B] z-20 gap-3">
+        <div className="shrink-0 flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-slate-200 bg-[#18181B] z-20 gap-3">
           <div className="flex items-center gap-3 min-w-0 flex-1">
             <div className="p-2 rounded-xl bg-[#FF6200]/15 border border-[#FF6200]/30 text-[#FF6200] flex-shrink-0">
               <Lock className="w-4 h-4" />
@@ -240,7 +260,7 @@ export function DocumentViewerModal({
             {/* Management & Admin Download Option */}
             {canManage && (
               <a
-                href={document.fileUrl}
+                href={fileUrl}
                 download={document.fileName}
                 target="_blank"
                 rel="noreferrer"
@@ -288,7 +308,7 @@ export function DocumentViewerModal({
             {isImage && (
               <div className="w-full h-full flex items-center justify-center overflow-auto p-2">
                 <img
-                  src={document.fileUrl}
+                  src={fileUrl}
                   alt={document.title}
                   draggable={false}
                   style={{ transform: `scale(${zoomLevel})`, transition: "transform 0.2s ease-out" }}
@@ -297,11 +317,24 @@ export function DocumentViewerModal({
               </div>
             )}
 
+            {/* 1b. Video Viewer */}
+            {isVideo && (
+              <div className="w-full h-full flex items-center justify-center overflow-auto p-2">
+                <video
+                  src={fileUrl}
+                  controls
+                  playsInline
+                  preload="metadata"
+                  className="max-w-full max-h-[72vh] rounded-xl border border-slate-200 shadow-2xl bg-black"
+                />
+              </div>
+            )}
+
             {/* 2. PDF Viewer */}
             {isPDF && (
               <div className="w-full h-full rounded-2xl overflow-hidden border border-slate-200 bg-slate-50 shadow-2xl">
                 <iframe
-                  src={`${document.fileUrl}#toolbar=0&navpanes=0&scrollbar=1`}
+                  src={`${fileUrl}#toolbar=0&navpanes=0&scrollbar=1`}
                   title={document.title}
                   className="w-full h-full bg-white rounded-2xl border-none"
                 />
@@ -352,7 +385,7 @@ export function DocumentViewerModal({
             )}
 
             {/* 4. Other Binary / Generic Files */}
-            {!isImage && !isPDF && !isTextOrCode && (
+            {!isImage && !isVideo && !isPDF && !isTextOrCode && (
               <div className="max-w-xl w-full m-auto p-6 sm:p-8 rounded-3xl bg-white border border-slate-200 space-y-5 text-center shadow-2xl">
                 <div className="p-4 rounded-2xl bg-[#FF6200]/10 border border-[#FF6200]/30 text-[#FF6200] w-16 h-16 mx-auto flex items-center justify-center">
                   <FileText className="w-8 h-8" />
@@ -381,7 +414,7 @@ export function DocumentViewerModal({
         </div>
 
         {/* Modal Bottom Metadata Bar */}
-        <div className="px-4 sm:px-6 py-2.5 border-t border-slate-200 bg-white flex flex-wrap items-center justify-between text-xs text-slate-500 z-20 gap-2">
+        <div className="shrink-0 px-4 sm:px-6 py-2.5 border-t border-slate-200 bg-white flex flex-wrap items-center justify-between text-xs text-slate-500 z-20 gap-2">
           <div className="flex items-center gap-3 sm:gap-4">
             <span className="flex items-center gap-1.5">
               <Layers className="w-3.5 h-3.5 text-[#FF8C42]" />
@@ -413,6 +446,7 @@ export function DocumentViewerModal({
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    globalThis.document.body
   );
 }

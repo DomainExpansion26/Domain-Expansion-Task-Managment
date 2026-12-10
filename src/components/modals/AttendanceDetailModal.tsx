@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { ModalShell } from "@/components/modals/ModalShell";
 import { X, Clock, Calendar, CheckCircle2, AlertCircle, Edit3 } from "lucide-react";
 import { formatDateTime } from "@/lib/utils";
 
@@ -77,26 +78,33 @@ export function AttendanceDetailModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fade-in">
-      <div className="relative w-full max-w-md bg-white border border-slate-200 rounded-3xl shadow-2xl overflow-hidden text-slate-800">
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-cyan-50 text-cyan-600 border border-cyan-200">
-              <Clock className="w-4 h-4" />
-            </div>
-            <div>
-              <h2 className="text-sm font-bold text-slate-900">Daily Attendance Details</h2>
-              <p className="text-[11px] text-slate-500">{new Date(dateStr).toDateString()}</p>
-            </div>
+    <ModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      titleId="attendance-detail-modal-title"
+      maxWidthClass="max-w-md"
+      roundedClass="rounded-3xl"
+    >
+      {/* Header */}
+      <div className="shrink-0 flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
+        <div className="flex items-center gap-2.5">
+          <div className="p-2 rounded-xl bg-cyan-50 text-cyan-600 border border-cyan-200">
+            <Clock className="w-4 h-4" />
           </div>
-          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-slate-200 text-slate-400 hover:text-slate-700">
-            <X className="w-4 h-4" />
-          </button>
+          <div>
+            <h2 id="attendance-detail-modal-title" className="text-sm font-bold text-slate-900">
+              Daily Attendance Details
+            </h2>
+            <p className="text-[11px] text-slate-500">{new Date(dateStr).toDateString()}</p>
+          </div>
         </div>
+        <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-slate-200 text-slate-400 hover:text-slate-700">
+          <X className="w-4 h-4" />
+        </button>
+      </div>
 
-        {/* Content */}
-        <div className="p-6 space-y-4 text-xs">
+      {/* Content */}
+      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-6 space-y-4 text-xs">
           {!editing ? (
             <>
               <div className="grid grid-cols-2 gap-3">
@@ -223,8 +231,7 @@ export function AttendanceDetailModal({
               </div>
             </div>
           )}
-        </div>
       </div>
-    </div>
+    </ModalShell>
   );
 }

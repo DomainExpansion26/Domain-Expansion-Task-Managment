@@ -39,9 +39,17 @@ import {
   Check,
   X,
   ShieldCheck,
+  TrendingUp,
+  Bug,
 } from "lucide-react";
 import { MemberManageModal } from "@/components/modals/MemberManageModal";
 import { ConfirmActionModal } from "@/components/modals/ConfirmActionModal";
+import {
+  SuperAdminMonitoringDashboard,
+  MonitoringData,
+} from "@/components/admin/SuperAdminMonitoringDashboard";
+import { MemberPerformanceModal } from "@/components/admin/MemberPerformanceModal";
+import { ModalShell } from "@/components/modals/ModalShell";
 import { formatDate, formatDateTime, getInitials, getAvatarGradient, getAvatarStyle } from "@/lib/utils";
 
 interface SuperAdminViewProps {
@@ -50,9 +58,21 @@ interface SuperAdminViewProps {
 
 export function SuperAdminView({ currentUser }: SuperAdminViewProps) {
   const [activeTab, setActiveTab] = useState<
-    "members" | "project-creators" | "nda" | "backups" | "policies" | "hierarchy" | "audit"
-  >("members");
+    | "overview"
+    | "team-performance"
+    | "bugs-analytics"
+    | "rejected-bugs"
+    | "members"
+    | "project-creators"
+    | "nda"
+    | "backups"
+    | "policies"
+    | "hierarchy"
+    | "audit"
+  >("overview");
 
+  const [monitoringData, setMonitoringData] = useState<MonitoringData | null>(null);
+  const [monitoringLoading, setMonitoringLoading] = useState(true);
   const [members, setMembers] = useState<any[]>([]);
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
   const [backups, setBackups] = useState<any[]>([]);
@@ -260,10 +280,26 @@ export function SuperAdminView({ currentUser }: SuperAdminViewProps) {
     }
   };
 
+  const fetchMonitoringData = async () => {
+    setMonitoringLoading(true);
+    try {
+      const res = await fetch("/api/admin/monitoring");
+      const json = await res.json();
+      if (json.success && json.data) {
+        setMonitoringData(json.data);
+      }
+    } catch (err) {
+      console.error("Failed to fetch monitoring data:", err);
+    } finally {
+      setMonitoringLoading(false);
+    }
+  };
+
   useEffect(() => {
     const loadAll = async () => {
       setLoading(true);
       await Promise.all([
+        fetchMonitoringData(),
         fetchMembers(),
         fetchAuditLogs(),
         fetchBackups(),
@@ -517,6 +553,54 @@ export function SuperAdminView({ currentUser }: SuperAdminViewProps) {
       {/* Tabs */}
       <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-200 pb-2 text-xs">
         <button
+          onClick={() => setActiveTab("overview")}
+          className={`px-3.5 py-2 rounded-xl font-bold transition-all flex items-center gap-2 cursor-pointer ${
+            activeTab === "overview"
+              ? "bg-orange-50 text-[#FF6200] border border-orange-200 shadow-sm"
+              : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+          }`}
+        >
+          <TrendingUp className="w-4 h-4" />
+          <span>Overview Dashboard</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab("team-performance")}
+          className={`px-3.5 py-2 rounded-xl font-bold transition-all flex items-center gap-2 cursor-pointer ${
+            activeTab === "team-performance"
+              ? "bg-orange-50 text-[#FF6200] border border-orange-200 shadow-sm"
+              : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+          }`}
+        >
+          <UserCheck className="w-4 h-4" />
+          <span>Team Performance ({monitoringData?.members?.length ?? members.length})</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab("bugs-analytics")}
+          className={`px-3.5 py-2 rounded-xl font-bold transition-all flex items-center gap-2 cursor-pointer ${
+            activeTab === "bugs-analytics"
+              ? "bg-orange-50 text-[#FF6200] border border-orange-200 shadow-sm"
+              : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+          }`}
+        >
+          <Bug className="w-4 h-4" />
+          <span>Bug Analytics ({monitoringData?.bugs?.length ?? 0})</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab("rejected-bugs")}
+          className={`px-3.5 py-2 rounded-xl font-bold transition-all flex items-center gap-2 cursor-pointer ${
+            activeTab === "rejected-bugs"
+              ? "bg-rose-50 text-rose-700 border border-rose-200 shadow-sm"
+              : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+          }`}
+        >
+          <XCircle className="w-4 h-4 text-rose-600" />
+          <span>Rejected Bugs ({monitoringData?.rejectedBugs?.length ?? 0})</span>
+        </button>
+
+        <button
           onClick={() => setActiveTab("members")}
           className={`px-3.5 py-2 rounded-xl font-bold transition-all flex items-center gap-2 cursor-pointer ${
             activeTab === "members"
@@ -602,6 +686,22 @@ export function SuperAdminView({ currentUser }: SuperAdminViewProps) {
           <span>Audit Trail ({auditLogs.length})</span>
         </button>
       </div>
+
+      {/* ========================================================
+          NEW MONITORING TABS: OVERVIEW, TEAM PERFORMANCE, BUG ANALYTICS, REJECTED BUGS
+      ======================================================== */}
+      {(activeTab === "overview" ||
+        activeTab === "team-performance" ||
+        activeTab === "bugs-analytics" ||
+        activeTab === "rejected-bugs") && (
+        <SuperAdminMonitoringDashboard
+          section={activeTab}
+          data={monitoringData}
+          loading={monitoringLoading}
+          onNavigateTab={(tab) => setActiveTab(tab)}
+          onRefresh={fetchMonitoringData}
+        />
+      )}
 
       {/* ========================================================
           TAB 1: MEMBERS DIRECTORY (TABLE AS SPECIFIED IN USER PROMPT)
@@ -1617,125 +1717,58 @@ export function SuperAdminView({ currentUser }: SuperAdminViewProps) {
       )}
 
       {/* ========================================================
-          MODAL: VIEW MEMBER PROFILE DRAWER / MODAL
+          MODAL: VIEW MEMBER PERFORMANCE & PROFILE DASHBOARD
       ======================================================== */}
       {viewProfileMember && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in text-slate-800">
-          <div className="relative w-full max-w-lg bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
-              <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <UserCheck className="w-4 h-4 text-[#FF6200]" />
-                <span>Member Profile Details</span>
-              </h2>
-              <button
-                onClick={() => setViewProfileMember(null)}
-                className="p-1 rounded-lg hover:bg-slate-200 text-slate-400 hover:text-slate-700"
-              >
-                ✕
-              </button>
-            </div>
-
-            <div className="p-6 space-y-4 text-xs">
-              <div className="flex items-center gap-4">
-                <img
-                  src={
-                    viewProfileMember.avatarUrl ||
-                    `https://ui-avatars.com/api/?name=${encodeURIComponent(viewProfileMember.name)}`
-                  }
-                  alt={viewProfileMember.name}
-                  className="w-16 h-16 rounded-2xl border border-slate-200 object-cover"
-                />
-                <div>
-                  <h3 className="text-base font-bold text-slate-900">{viewProfileMember.name}</h3>
-                  <div className="text-slate-500 font-mono text-[11px]">{viewProfileMember.email}</div>
-                  <div className="mt-1 flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded bg-orange-50 border border-orange-200 text-[#FF6200] font-mono font-bold text-[10px]">
-                      {viewProfileMember.role?.replace("_", " ")}
-                    </span>
-                    <span
-                      className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                        viewProfileMember.isActive
-                          ? "bg-emerald-50 text-emerald-700"
-                          : "bg-red-50 text-red-700"
-                      }`}
-                    >
-                      {viewProfileMember.isActive ? "Active" : "Suspended"}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3 pt-2">
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                  <span className="text-[10px] text-slate-400 uppercase font-mono block">Department</span>
-                  <span className="font-bold text-slate-900 text-xs mt-0.5 block">
-                    {viewProfileMember.department || "General"}
-                  </span>
-                </div>
-
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                  <span className="text-[10px] text-slate-400 uppercase font-mono block">Designation</span>
-                  <span className="font-bold text-slate-900 text-xs mt-0.5 block">
-                    {viewProfileMember.jobTitle || "Team Member"}
-                  </span>
-                </div>
-
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                  <span className="text-[10px] text-slate-400 uppercase font-mono block">Reporting Manager</span>
-                  <span className="font-bold text-slate-900 text-xs mt-0.5 block">
-                    {viewProfileMember.manager?.name || "Direct (None)"}
-                  </span>
-                </div>
-
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                  <span className="text-[10px] text-slate-400 uppercase font-mono block">Team Lead</span>
-                  <span className="font-bold text-slate-900 text-xs mt-0.5 block">
-                    {viewProfileMember.teamLead?.name || "Direct (None)"}
-                  </span>
-                </div>
-
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                  <span className="text-[10px] text-slate-400 uppercase font-mono block">Joining Date</span>
-                  <span className="font-bold text-slate-900 text-xs mt-0.5 block">
-                    {viewProfileMember.joiningDate ? formatDate(viewProfileMember.joiningDate) : "—"}
-                  </span>
-                </div>
-
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-                  <span className="text-[10px] text-slate-400 uppercase font-mono block">NDA Status</span>
-                  <span
-                    className={`font-bold text-xs mt-0.5 block ${
-                      viewProfileMember.ndaAccepted ? "text-emerald-600" : "text-amber-600"
-                    }`}
-                  >
-                    {viewProfileMember.ndaAccepted
-                      ? `Accepted (${viewProfileMember.ndaVersionAccepted || "v1.0"})`
-                      : "Pending Acceptance"}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="px-6 py-3 border-t border-slate-200 bg-slate-50 flex justify-end">
-              <button
-                onClick={() => setViewProfileMember(null)}
-                className="px-4 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold cursor-pointer"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
+        <MemberPerformanceModal
+          member={
+            monitoringData?.members?.find((mm) => mm.id === viewProfileMember.id) || {
+              ...viewProfileMember,
+              designation: viewProfileMember.jobTitle || "Team Member",
+              lastActivity: viewProfileMember.updatedAt || viewProfileMember.createdAt,
+              stats: {
+                totalAssignedTasks: viewProfileMember.assignedTasksCount || 0,
+                pendingTasks: 0,
+                inProgressTasks: 0,
+                inReviewTasks: 0,
+                completedTasks: 0,
+                closedTasks: 0,
+                reopenedTasks: 0,
+                onHoldTasks: 0,
+                totalBugsReported: 0,
+                totalBugsAssigned: viewProfileMember.qaBugsCount || 0,
+                bugsResolved: 0,
+                bugsRejected: 0,
+                bugsReopened: 0,
+                qaTicketsAssigned: viewProfileMember.qaTicketsCount || 0,
+                currentWorkload: 0,
+              },
+            }
+          }
+          tasks={monitoringData?.tasks || []}
+          bugs={monitoringData?.bugs || []}
+          qaTickets={monitoringData?.qaTickets || []}
+          projects={monitoringData?.projects || []}
+          departments={monitoringData?.departments || []}
+          isOpen={Boolean(viewProfileMember)}
+          onClose={() => setViewProfileMember(null)}
+        />
       )}
 
       {/* ========================================================
           MODAL: MEMBER NDA ACCEPTANCE HISTORY
       ======================================================== */}
-      {selectedMemberNdaHistory && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in text-slate-800">
-          <div className="relative w-full max-w-lg bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
-              <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+      <ModalShell
+        isOpen={Boolean(selectedMemberNdaHistory)}
+        onClose={() => setSelectedMemberNdaHistory(null)}
+        titleId="member-nda-history-title"
+        maxWidthClass="max-w-lg"
+        roundedClass="rounded-2xl"
+      >
+        {selectedMemberNdaHistory && (
+          <>
+            <div className="shrink-0 flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
+              <h2 id="member-nda-history-title" className="text-sm font-bold text-slate-900 flex items-center gap-2">
                 <FileText className="w-4 h-4 text-[#FF6200]" />
                 <span>NDA Acceptance History & Audit</span>
               </h2>
@@ -1747,7 +1780,7 @@ export function SuperAdminView({ currentUser }: SuperAdminViewProps) {
               </button>
             </div>
 
-            <div className="p-6 space-y-4 text-xs">
+            <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-6 space-y-4 text-xs">
               <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
                 <div className="text-sm font-bold text-slate-900">{selectedMemberNdaHistory.name}</div>
                 <div className="text-slate-500 font-mono text-[11px]">{selectedMemberNdaHistory.email}</div>
@@ -1782,7 +1815,7 @@ export function SuperAdminView({ currentUser }: SuperAdminViewProps) {
               </div>
             </div>
 
-            <div className="px-6 py-3 border-t border-slate-200 bg-slate-50 flex justify-end">
+            <div className="shrink-0 px-6 py-3 border-t border-slate-200 bg-slate-50 flex justify-end">
               <button
                 onClick={() => setSelectedMemberNdaHistory(null)}
                 className="px-4 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold cursor-pointer"
@@ -1790,353 +1823,365 @@ export function SuperAdminView({ currentUser }: SuperAdminViewProps) {
                 Close
               </button>
             </div>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </ModalShell>
 
       {/* ========================================================
           MODAL: EDIT & PUBLISH NDA TEMPLATE
       ======================================================== */}
-      {isNdaModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in text-slate-800">
-          <div className="relative w-full max-w-2xl max-h-[90vh] bg-white border border-slate-200 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
-              <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <FileText className="w-4 h-4 text-[#FF6200]" />
-                <span>Manage & Publish NDA Agreement</span>
-              </h2>
-              <button
-                onClick={() => setIsNdaModalOpen(false)}
-                className="p-1 rounded-lg hover:bg-slate-200 text-slate-400 hover:text-slate-700"
-              >
-                ✕
-              </button>
-            </div>
+      <ModalShell
+        isOpen={isNdaModalOpen}
+        onClose={() => setIsNdaModalOpen(false)}
+        titleId="publish-nda-modal-title"
+        maxWidthClass="max-w-2xl"
+        roundedClass="rounded-2xl"
+      >
+        <div className="shrink-0 flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
+          <h2 id="publish-nda-modal-title" className="text-sm font-bold text-slate-900 flex items-center gap-2">
+            <FileText className="w-4 h-4 text-[#FF6200]" />
+            <span>Manage & Publish NDA Agreement</span>
+          </h2>
+          <button
+            onClick={() => setIsNdaModalOpen(false)}
+            className="p-1 rounded-lg hover:bg-slate-200 text-slate-400 hover:text-slate-700"
+          >
+            ✕
+          </button>
+        </div>
 
-            <form onSubmit={handlePublishNda} className="flex-1 overflow-y-auto p-6 space-y-4 text-xs">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-slate-700 font-semibold mb-1">Agreement Title</label>
-                  <input
-                    type="text"
-                    required
-                    value={ndaEditTitle}
-                    onChange={(e) => setNdaEditTitle(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-slate-900 focus:bg-white focus:outline-none focus:border-[#FF6200]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-slate-700 font-semibold mb-1">Version Number (e.g. v2.0)</label>
-                  <input
-                    type="text"
-                    required
-                    value={ndaEditVersion}
-                    onChange={(e) => setNdaEditVersion(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-slate-900 font-mono font-bold focus:bg-white focus:outline-none focus:border-[#FF6200]"
-                  />
-                </div>
-              </div>
-
+        <form onSubmit={handlePublishNda} className="flex flex-col flex-1 min-h-0 overflow-hidden text-xs text-slate-800">
+          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-6 space-y-4">
+            <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-slate-700 font-semibold mb-1">Agreement Terms & Conditions</label>
-                <textarea
-                  rows={14}
+                <label className="block text-slate-700 font-semibold mb-1">Agreement Title</label>
+                <input
+                  type="text"
                   required
-                  value={ndaEditContent}
-                  onChange={(e) => setNdaEditContent(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-lg p-3 text-slate-900 font-mono text-xs focus:bg-white focus:outline-none focus:border-[#FF6200]"
+                  value={ndaEditTitle}
+                  onChange={(e) => setNdaEditTitle(e.target.value)}
+                  className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-slate-900 focus:bg-white focus:outline-none focus:border-[#FF6200]"
                 />
               </div>
-
-              <div className="p-3 rounded-xl bg-orange-50 border border-orange-200 text-orange-800 text-[11px] leading-relaxed">
-                <strong>Super Admin Notice:</strong> Publishing a new version will update the mandatory NDA requirement. Any member who has not accepted this latest version will be redirected to the NDA agreement screen upon their next access.
+              <div>
+                <label className="block text-slate-700 font-semibold mb-1">Version Number (e.g. v2.0)</label>
+                <input
+                  type="text"
+                  required
+                  value={ndaEditVersion}
+                  onChange={(e) => setNdaEditVersion(e.target.value)}
+                  className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-slate-900 font-mono font-bold focus:bg-white focus:outline-none focus:border-[#FF6200]"
+                />
               </div>
+            </div>
 
-              <div className="flex justify-end gap-2.5 pt-2 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setIsNdaModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 font-medium"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={actionLoading}
-                  className="px-6 py-2 rounded-xl bg-[#FF6200] hover:bg-[#e05600] text-white font-bold transition-all shadow-md shadow-[#FF6200]/20 cursor-pointer disabled:opacity-50"
-                >
-                  {actionLoading ? "Publishing..." : "Publish Agreement"}
-                </button>
-              </div>
-            </form>
+            <div>
+              <label className="block text-slate-700 font-semibold mb-1">Agreement Terms & Conditions</label>
+              <textarea
+                rows={14}
+                required
+                value={ndaEditContent}
+                onChange={(e) => setNdaEditContent(e.target.value)}
+                className="w-full bg-slate-50 border border-slate-300 rounded-lg p-3 text-slate-900 font-mono text-xs focus:bg-white focus:outline-none focus:border-[#FF6200]"
+              />
+            </div>
+
+            <div className="p-3 rounded-xl bg-orange-50 border border-orange-200 text-orange-800 text-[11px] leading-relaxed">
+              <strong>Super Admin Notice:</strong> Publishing a new version will update the mandatory NDA requirement. Any member who has not accepted this latest version will be redirected to the NDA agreement screen upon their next access.
+            </div>
           </div>
-        </div>
-      )}
+
+          <div className="shrink-0 flex justify-end gap-2.5 px-6 py-3.5 border-t border-slate-200 bg-slate-50">
+            <button
+              type="button"
+              onClick={() => setIsNdaModalOpen(false)}
+              className="px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 font-medium"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={actionLoading}
+              className="px-6 py-2 rounded-xl bg-[#FF6200] hover:bg-[#e05600] text-white font-bold transition-all shadow-md shadow-[#FF6200]/20 cursor-pointer disabled:opacity-50"
+            >
+              {actionLoading ? "Publishing..." : "Publish Agreement"}
+            </button>
+          </div>
+        </form>
+      </ModalShell>
 
       {/* ========================================================
           MODAL: CREATE COMPANY POLICY
       ======================================================== */}
-      {isPolicyModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in text-slate-800">
-          <div className="relative w-full max-w-lg bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
-              <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-[#FF6200]" />
-                <span>Publish Company Policy</span>
-              </h2>
-              <button
-                onClick={() => setIsPolicyModalOpen(false)}
-                className="p-1 rounded-lg hover:bg-slate-200 text-slate-400 hover:text-slate-700"
-              >
-                ✕
-              </button>
+      <ModalShell
+        isOpen={isPolicyModalOpen}
+        onClose={() => setIsPolicyModalOpen(false)}
+        titleId="publish-policy-modal-title"
+        maxWidthClass="max-w-lg"
+        roundedClass="rounded-2xl"
+      >
+        <div className="shrink-0 flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
+          <h2 id="publish-policy-modal-title" className="text-sm font-bold text-slate-900 flex items-center gap-2">
+            <BookOpen className="w-4 h-4 text-[#FF6200]" />
+            <span>Publish Company Policy</span>
+          </h2>
+          <button
+            onClick={() => setIsPolicyModalOpen(false)}
+            className="p-1 rounded-lg hover:bg-slate-200 text-slate-400 hover:text-slate-700"
+          >
+            ✕
+          </button>
+        </div>
+
+        <form onSubmit={handleSavePolicy} className="flex flex-col flex-1 min-h-0 overflow-hidden text-xs text-slate-800">
+          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-6 space-y-4">
+            <div>
+              <label className="block text-slate-700 font-semibold mb-1">Policy Title *</label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. Information Security & Device Usage"
+                value={policyTitle}
+                onChange={(e) => setPolicyTitle(e.target.value)}
+                className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-slate-900 focus:bg-white focus:outline-none focus:border-[#FF6200]"
+              />
             </div>
 
-            <form onSubmit={handleSavePolicy} className="p-6 space-y-4 text-xs">
+            <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-slate-700 font-semibold mb-1">Policy Title *</label>
+                <label className="block text-slate-700 font-semibold mb-1">Category</label>
+                <select
+                  value={policyCategory}
+                  onChange={(e) => setPolicyCategory(e.target.value)}
+                  className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-slate-900 focus:bg-white focus:outline-none focus:border-[#FF6200]"
+                >
+                  <option value="GENERAL">General Policy</option>
+                  <option value="SECURITY">Security & Compliance</option>
+                  <option value="HR">HR & Workplace</option>
+                  <option value="IT">IT & Access</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-slate-700 font-semibold mb-1">Version</label>
                 <input
                   type="text"
                   required
-                  placeholder="e.g. Information Security & Device Usage"
-                  value={policyTitle}
-                  onChange={(e) => setPolicyTitle(e.target.value)}
+                  value={policyVersion}
+                  onChange={(e) => setPolicyVersion(e.target.value)}
                   className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-slate-900 focus:bg-white focus:outline-none focus:border-[#FF6200]"
                 />
               </div>
+            </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-slate-700 font-semibold mb-1">Category</label>
-                  <select
-                    value={policyCategory}
-                    onChange={(e) => setPolicyCategory(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-slate-900 focus:bg-white focus:outline-none focus:border-[#FF6200]"
-                  >
-                    <option value="GENERAL">General Policy</option>
-                    <option value="SECURITY">Security & Compliance</option>
-                    <option value="HR">HR & Workplace</option>
-                    <option value="IT">IT & Access</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-slate-700 font-semibold mb-1">Version</label>
-                  <input
-                    type="text"
-                    required
-                    value={policyVersion}
-                    onChange={(e) => setPolicyVersion(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-slate-900 focus:bg-white focus:outline-none focus:border-[#FF6200]"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-slate-700 font-semibold mb-1">Policy Details & Text *</label>
-                <textarea
-                  rows={8}
-                  required
-                  placeholder="Enter the official policy requirements and rules..."
-                  value={policyContent}
-                  onChange={(e) => setPolicyContent(e.target.value)}
-                  className="w-full bg-slate-50 border border-slate-300 rounded-lg p-3 text-slate-900 focus:bg-white focus:outline-none focus:border-[#FF6200]"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2.5 pt-2 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setIsPolicyModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 font-medium"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={actionLoading}
-                  className="px-6 py-2 rounded-xl bg-[#FF6200] hover:bg-[#e05600] text-white font-bold transition-all shadow-md shadow-[#FF6200]/20 cursor-pointer disabled:opacity-50"
-                >
-                  {actionLoading ? "Publishing..." : "Publish Policy"}
-                </button>
-              </div>
-            </form>
+            <div>
+              <label className="block text-slate-700 font-semibold mb-1">Policy Details & Text *</label>
+              <textarea
+                rows={8}
+                required
+                placeholder="Enter the official policy requirements and rules..."
+                value={policyContent}
+                onChange={(e) => setPolicyContent(e.target.value)}
+                className="w-full bg-slate-50 border border-slate-300 rounded-lg p-3 text-slate-900 focus:bg-white focus:outline-none focus:border-[#FF6200]"
+              />
+            </div>
           </div>
-        </div>
-      )}
+
+          <div className="shrink-0 flex justify-end gap-2.5 px-6 py-3.5 border-t border-slate-200 bg-slate-50">
+            <button
+              type="button"
+              onClick={() => setIsPolicyModalOpen(false)}
+              className="px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 font-medium"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={actionLoading}
+              className="px-6 py-2 rounded-xl bg-[#FF6200] hover:bg-[#e05600] text-white font-bold transition-all shadow-md shadow-[#FF6200]/20 cursor-pointer disabled:opacity-50"
+            >
+              {actionLoading ? "Publishing..." : "Publish Policy"}
+            </button>
+          </div>
+        </form>
+      </ModalShell>
 
       {/* ========================================================
           MODAL: ADD NEW MEMBER
       ======================================================== */}
-      {isCreateModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in text-slate-800">
-          <div className="relative w-full max-w-lg bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
-              <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <Plus className="w-4 h-4 text-[#FF6200]" />
-                <span>Create New Organization Member</span>
-              </h2>
-              <button
-                onClick={() => setIsCreateModalOpen(false)}
-                className="p-1 rounded-lg hover:bg-slate-200 text-slate-400 hover:text-slate-700"
-              >
-                ✕
-              </button>
-            </div>
+      <ModalShell
+        isOpen={isCreateModalOpen}
+        onClose={() => setIsCreateModalOpen(false)}
+        titleId="create-member-modal-title"
+        maxWidthClass="max-w-lg"
+        roundedClass="rounded-2xl"
+      >
+        <div className="shrink-0 flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
+          <h2 id="create-member-modal-title" className="text-sm font-bold text-slate-900 flex items-center gap-2">
+            <Plus className="w-4 h-4 text-[#FF6200]" />
+            <span>Create New Organization Member</span>
+          </h2>
+          <button
+            onClick={() => setIsCreateModalOpen(false)}
+            className="p-1 rounded-lg hover:bg-slate-200 text-slate-400 hover:text-slate-700"
+          >
+            ✕
+          </button>
+        </div>
 
+        <form onSubmit={handleCreateMember} className="flex flex-col flex-1 min-h-0 overflow-hidden text-xs text-slate-800">
+          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-6 space-y-4">
             {createError && (
-              <div className="p-3 mx-6 mt-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
+              <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4 flex-shrink-0" />
                 <span>{createError}</span>
               </div>
             )}
 
-            <form onSubmit={handleCreateMember} className="p-6 space-y-4 text-xs">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-slate-700 font-semibold mb-1">Full Name *</label>
-                  <input
-                    type="text"
-                    required
-                    value={newName}
-                    onChange={(e) => setNewName(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-slate-900 focus:bg-white focus:outline-none focus:border-[#FF6200]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-slate-700 font-semibold mb-1">Email Address *</label>
-                  <input
-                    type="email"
-                    required
-                    value={newEmail}
-                    onChange={(e) => setNewEmail(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-slate-900 focus:bg-white focus:outline-none focus:border-[#FF6200]"
-                  />
-                </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-slate-700 font-semibold mb-1">Full Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-slate-900 focus:bg-white focus:outline-none focus:border-[#FF6200]"
+                />
+              </div>
+              <div>
+                <label className="block text-slate-700 font-semibold mb-1">Email Address *</label>
+                <input
+                  type="email"
+                  required
+                  value={newEmail}
+                  onChange={(e) => setNewEmail(e.target.value)}
+                  className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-slate-900 focus:bg-white focus:outline-none focus:border-[#FF6200]"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-slate-700 font-semibold mb-1">Password *</label>
+              <div className="relative">
+                <input
+                  type={showNewPassword ? "text" : "password"}
+                  required
+                  placeholder="Min 6 characters"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  className="w-full bg-slate-50 border border-slate-300 rounded-lg pl-3 pr-9 py-2 text-slate-900 focus:bg-white focus:outline-none focus:border-[#FF6200]"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowNewPassword(!showNewPassword)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                >
+                  {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-3">
+              <div>
+                <label className="block text-slate-700 font-semibold mb-1">Assigned Role</label>
+                <select
+                  value={newRole}
+                  onChange={(e) => setNewRole(e.target.value)}
+                  className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-slate-900 font-medium focus:bg-white focus:outline-none focus:border-[#FF6200]"
+                >
+                  <option value="MEMBER">Member</option>
+                  <option value="TEAM_LEAD">Team Lead</option>
+                  <option value="MANAGER">Manager</option>
+                  <option value="QA">QA Engineer</option>
+                  <option value="HR_ADMIN">HR Admin</option>
+                  <option value="SUPER_ADMIN">Super Admin</option>
+                </select>
               </div>
 
               <div>
-                <label className="block text-slate-700 font-semibold mb-1">Password *</label>
-                <div className="relative">
-                  <input
-                    type={showNewPassword ? "text" : "password"}
-                    required
-                    placeholder="Min 6 characters"
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-lg pl-3 pr-9 py-2 text-slate-900 focus:bg-white focus:outline-none focus:border-[#FF6200]"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowNewPassword(!showNewPassword)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
-                  >
-                    {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
+                <label className="block text-slate-700 font-semibold mb-1">Designation</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Frontend Dev"
+                  value={newJobTitle}
+                  onChange={(e) => setNewJobTitle(e.target.value)}
+                  className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-slate-900 focus:bg-white focus:outline-none focus:border-[#FF6200]"
+                />
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-slate-700 font-semibold mb-1">Assigned Role</label>
-                  <select
-                    value={newRole}
-                    onChange={(e) => setNewRole(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-slate-900 font-medium focus:bg-white focus:outline-none focus:border-[#FF6200]"
-                  >
-                    <option value="MEMBER">Member</option>
-                    <option value="TEAM_LEAD">Team Lead</option>
-                    <option value="MANAGER">Manager</option>
-                    <option value="QA">QA Engineer</option>
-                    <option value="HR_ADMIN">HR Admin</option>
-                    <option value="SUPER_ADMIN">Super Admin</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-slate-700 font-semibold mb-1">Designation</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Frontend Dev"
-                    value={newJobTitle}
-                    onChange={(e) => setNewJobTitle(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-slate-900 focus:bg-white focus:outline-none focus:border-[#FF6200]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-slate-700 font-semibold mb-1">Department</label>
-                  <input
-                    type="text"
-                    placeholder="e.g. Engineering"
-                    value={newDepartment}
-                    onChange={(e) => setNewDepartment(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-slate-900 focus:bg-white focus:outline-none focus:border-[#FF6200]"
-                  />
-                </div>
+              <div>
+                <label className="block text-slate-700 font-semibold mb-1">Department</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Engineering"
+                  value={newDepartment}
+                  onChange={(e) => setNewDepartment(e.target.value)}
+                  className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-slate-900 focus:bg-white focus:outline-none focus:border-[#FF6200]"
+                />
               </div>
+            </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-slate-700 font-semibold mb-1">Reporting Manager</label>
-                  <select
-                    value={newManagerId}
-                    onChange={(e) => setNewManagerId(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-slate-900 focus:bg-white focus:outline-none focus:border-[#FF6200]"
-                  >
-                    <option value="">None (Top-Level)</option>
-                    {members
-                      .filter((m) => m.role === "SUPER_ADMIN" || m.role === "MANAGER")
-                      .map((m) => (
-                        <option key={m.id} value={m.id}>
-                          {m.name} ({m.role})
-                        </option>
-                      ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-slate-700 font-semibold mb-1">Team Lead</label>
-                  <select
-                    value={newTeamLeadId}
-                    onChange={(e) => setNewTeamLeadId(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-slate-900 focus:bg-white focus:outline-none focus:border-[#FF6200]"
-                  >
-                    <option value="">None</option>
-                    {members
-                      .filter(
-                        (m) =>
-                          m.role === "SUPER_ADMIN" || m.role === "MANAGER" || m.role === "TEAM_LEAD"
-                      )
-                      .map((m) => (
-                        <option key={m.id} value={m.id}>
-                          {m.name} ({m.role})
-                        </option>
-                      ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="flex justify-end gap-2.5 pt-3 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setIsCreateModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-100 border border-slate-200 text-slate-700 font-medium"
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-slate-700 font-semibold mb-1">Reporting Manager</label>
+                <select
+                  value={newManagerId}
+                  onChange={(e) => setNewManagerId(e.target.value)}
+                  className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-slate-900 focus:bg-white focus:outline-none focus:border-[#FF6200]"
                 >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={actionLoading}
-                  className="px-6 py-2 rounded-xl bg-[#FF6200] hover:bg-[#e05600] text-white font-bold transition-all shadow-md shadow-[#FF6200]/20 cursor-pointer disabled:opacity-50"
-                >
-                  {actionLoading ? "Creating..." : "Create Member"}
-                </button>
+                  <option value="">None (Top-Level)</option>
+                  {members
+                    .filter((m) => m.role === "SUPER_ADMIN" || m.role === "MANAGER")
+                    .map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.name} ({m.role})
+                      </option>
+                    ))}
+                </select>
               </div>
-            </form>
+
+              <div>
+                <label className="block text-slate-700 font-semibold mb-1">Team Lead</label>
+                <select
+                  value={newTeamLeadId}
+                  onChange={(e) => setNewTeamLeadId(e.target.value)}
+                  className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-slate-900 focus:bg-white focus:outline-none focus:border-[#FF6200]"
+                >
+                  <option value="">None</option>
+                  {members
+                    .filter(
+                      (m) =>
+                        m.role === "SUPER_ADMIN" || m.role === "MANAGER" || m.role === "TEAM_LEAD"
+                    )
+                    .map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.name} ({m.role})
+                      </option>
+                    ))}
+                </select>
+              </div>
+            </div>
           </div>
-        </div>
-      )}
+
+          <div className="shrink-0 flex justify-end gap-2.5 px-6 py-3.5 border-t border-slate-200 bg-slate-50">
+            <button
+              type="button"
+              onClick={() => setIsCreateModalOpen(false)}
+              className="px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 font-medium"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={actionLoading}
+              className="px-6 py-2 rounded-xl bg-[#FF6200] hover:bg-[#e05600] text-white font-bold transition-all shadow-md shadow-[#FF6200]/20 cursor-pointer disabled:opacity-50"
+            >
+              {actionLoading ? "Creating..." : "Create Member"}
+            </button>
+          </div>
+        </form>
+      </ModalShell>
 
       {/* Member Management Modal */}
       {selectedMember && (
@@ -2186,127 +2231,132 @@ export function SuperAdminView({ currentUser }: SuperAdminViewProps) {
       )}
 
       {/* Quick Grant Project Creator Modal */}
-      {isGrantModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in text-slate-800">
-          <div className="relative w-full max-w-lg bg-white border border-slate-200 rounded-2xl shadow-2xl flex flex-col max-h-[85vh] overflow-hidden">
-            {/* Modal Header */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 rounded-xl bg-orange-100 text-[#FF6200] border border-orange-200">
-                  <FolderPlus className="w-5 h-5" />
-                </div>
-                <div>
-                  <h2 className="text-sm font-bold text-slate-900">Grant Project Creation Access</h2>
-                  <p className="text-[11px] text-slate-500">
-                    Authorize an organization member to create projects
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={() => setIsGrantModalOpen(false)}
-                className="p-1.5 rounded-lg hover:bg-slate-200 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
+      <ModalShell
+        isOpen={isGrantModalOpen}
+        onClose={() => setIsGrantModalOpen(false)}
+        titleId="grant-project-creator-title"
+        maxWidthClass="max-w-lg"
+        roundedClass="rounded-2xl"
+        className="max-h-[85vh] supports-[height:100dvh]:max-h-[85dvh]"
+      >
+        {/* Modal Header */}
+        <div className="shrink-0 flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 rounded-xl bg-orange-100 text-[#FF6200] border border-orange-200">
+              <FolderPlus className="w-5 h-5" />
             </div>
-
-            {/* Modal Search */}
-            <div className="p-4 border-b border-slate-100 bg-slate-50/50">
-              <div className="relative">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  placeholder="Search member by name, email, department..."
-                  value={grantModalSearch}
-                  onChange={(e) => setGrantModalSearch(e.target.value)}
-                  className="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-[#FF6200]"
-                  autoFocus
-                />
-              </div>
-            </div>
-
-            {/* Candidate Members List */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-2">
-              {(() => {
-                const candidates = members.filter((m) => {
-                  const notSuper = m.role !== "SUPER_ADMIN";
-                  const notGranted = !m.canCreateProject;
-                  const match =
-                    m.name.toLowerCase().includes(grantModalSearch.toLowerCase()) ||
-                    m.email.toLowerCase().includes(grantModalSearch.toLowerCase()) ||
-                    (m.department && m.department.toLowerCase().includes(grantModalSearch.toLowerCase()));
-                  return notSuper && notGranted && match;
-                });
-
-                if (candidates.length === 0) {
-                  return (
-                    <div className="py-12 text-center text-xs text-slate-500 space-y-1">
-                      <p className="font-semibold text-slate-700">No restricted members found</p>
-                      <p className="text-[11px] text-slate-400">
-                        All members currently have project creation access or match search query.
-                      </p>
-                    </div>
-                  );
-                }
-
-                return candidates.map((candidate) => (
-                  <div
-                    key={candidate.id}
-                    className="p-3 rounded-xl border border-slate-200 hover:border-orange-300 hover:bg-orange-50/40 transition-all flex items-center justify-between gap-3"
-                  >
-                    <div className="flex items-center gap-3">
-                      {candidate.avatarUrl ? (
-                        <img
-                          src={candidate.avatarUrl}
-                          alt={candidate.name}
-                          className="w-9 h-9 rounded-full object-cover border border-slate-200"
-                        />
-                      ) : (
-                        <div
-                          className={`w-9 h-9 rounded-full bg-gradient-to-tr ${getAvatarGradient(
-                            candidate.name
-                          )} text-white font-bold text-xs flex items-center justify-center`}
-                          style={getAvatarStyle(candidate.name)}
-                        >
-                          {getInitials(candidate.name)}
-                        </div>
-                      )}
-                      <div>
-                        <div className="font-bold text-slate-900 text-xs">{candidate.name}</div>
-                        <div className="text-[11px] text-slate-400 font-mono">{candidate.email}</div>
-                        <div className="flex items-center gap-2 mt-0.5">
-                          <span className="text-[10px] px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 font-medium">
-                            {candidate.role}
-                          </span>
-                          <span className="text-[10px] text-slate-400">{candidate.department || "General"}</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <button
-                      onClick={() => handleGrantProjectCreator(candidate.id, candidate.name)}
-                      disabled={toggleLoadingId === candidate.id}
-                      className="px-3 py-1.5 rounded-xl bg-[#FF6200] hover:bg-[#e05600] text-white text-xs font-bold transition-all shadow-xs cursor-pointer flex-shrink-0 disabled:opacity-50"
-                    >
-                      {toggleLoadingId === candidate.id ? "Granting..." : "Grant Access"}
-                    </button>
-                  </div>
-                ));
-              })()}
-            </div>
-
-            {/* Modal Footer */}
-            <div className="p-4 border-t border-slate-200 bg-slate-50 flex justify-end">
-              <button
-                onClick={() => setIsGrantModalOpen(false)}
-                className="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold cursor-pointer"
-              >
-                Close
-              </button>
+            <div>
+              <h2 id="grant-project-creator-title" className="text-sm font-bold text-slate-900">
+                Grant Project Creation Access
+              </h2>
+              <p className="text-[11px] text-slate-500">
+                Authorize an organization member to create projects
+              </p>
             </div>
           </div>
+          <button
+            onClick={() => setIsGrantModalOpen(false)}
+            className="p-1.5 rounded-lg hover:bg-slate-200 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
-      )}
+
+        {/* Modal Search */}
+        <div className="shrink-0 p-4 border-b border-slate-100 bg-slate-50/50">
+          <div className="relative">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              placeholder="Search member by name, email, department..."
+              value={grantModalSearch}
+              onChange={(e) => setGrantModalSearch(e.target.value)}
+              className="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-[#FF6200]"
+              autoFocus
+            />
+          </div>
+        </div>
+
+        {/* Candidate Members List */}
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-4 space-y-2">
+          {(() => {
+            const candidates = members.filter((m) => {
+              const notSuper = m.role !== "SUPER_ADMIN";
+              const notGranted = !m.canCreateProject;
+              const match =
+                m.name.toLowerCase().includes(grantModalSearch.toLowerCase()) ||
+                m.email.toLowerCase().includes(grantModalSearch.toLowerCase()) ||
+                (m.department && m.department.toLowerCase().includes(grantModalSearch.toLowerCase()));
+              return notSuper && notGranted && match;
+            });
+
+            if (candidates.length === 0) {
+              return (
+                <div className="py-12 text-center text-xs text-slate-500 space-y-1">
+                  <p className="font-semibold text-slate-700">No restricted members found</p>
+                  <p className="text-[11px] text-slate-400">
+                    All members currently have project creation access or match search query.
+                  </p>
+                </div>
+              );
+            }
+
+            return candidates.map((candidate) => (
+              <div
+                key={candidate.id}
+                className="p-3 rounded-xl border border-slate-200 hover:border-orange-300 hover:bg-orange-50/40 transition-all flex items-center justify-between gap-3"
+              >
+                <div className="flex items-center gap-3">
+                  {candidate.avatarUrl ? (
+                    <img
+                      src={candidate.avatarUrl}
+                      alt={candidate.name}
+                      className="w-9 h-9 rounded-full object-cover border border-slate-200"
+                    />
+                  ) : (
+                    <div
+                      className={`w-9 h-9 rounded-full bg-gradient-to-tr ${getAvatarGradient(
+                        candidate.name
+                      )} text-white font-bold text-xs flex items-center justify-center`}
+                      style={getAvatarStyle(candidate.name)}
+                    >
+                      {getInitials(candidate.name)}
+                    </div>
+                  )}
+                  <div>
+                    <div className="font-bold text-slate-900 text-xs">{candidate.name}</div>
+                    <div className="text-[11px] text-slate-400 font-mono">{candidate.email}</div>
+                    <div className="flex items-center gap-2 mt-0.5">
+                      <span className="text-[10px] px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 font-medium">
+                        {candidate.role}
+                      </span>
+                      <span className="text-[10px] text-slate-400">{candidate.department || "General"}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  onClick={() => handleGrantProjectCreator(candidate.id, candidate.name)}
+                  disabled={toggleLoadingId === candidate.id}
+                  className="px-3 py-1.5 rounded-xl bg-[#FF6200] hover:bg-[#e05600] text-white text-xs font-bold transition-all shadow-xs cursor-pointer flex-shrink-0 disabled:opacity-50"
+                >
+                  {toggleLoadingId === candidate.id ? "Granting..." : "Grant Access"}
+                </button>
+              </div>
+            ));
+          })()}
+        </div>
+
+        {/* Modal Footer */}
+        <div className="shrink-0 p-4 border-t border-slate-200 bg-slate-50 flex justify-end">
+          <button
+            onClick={() => setIsGrantModalOpen(false)}
+            className="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold cursor-pointer"
+          >
+            Close
+          </button>
+        </div>
+      </ModalShell>
     </div>
   );
 }

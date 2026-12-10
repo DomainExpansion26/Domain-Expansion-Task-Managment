@@ -27,6 +27,7 @@ import { DocumentsView } from "@/components/views/DocumentsView";
 import { MandatoryHierarchyModal } from "@/components/modals/MandatoryHierarchyModal";
 import { MandatoryNdaModal } from "@/components/modals/MandatoryNdaModal";
 import { isSuperAdmin, isHRAdmin } from "@/lib/permissions";
+import { parseApiResponse } from "@/lib/utils";
 
 import { useAppDispatch, useAppSelector, useAuth, useUI, useTasks, useNotifications } from "@/store/hooks";
 import { setCredentials, updateUser, logout as reduxLogout } from "@/store/slices/authSlice";
@@ -47,6 +48,7 @@ export default function Home() {
   const [currentUser, setCurrentUser] = useState<any | null>(authState.user || null);
   const [permissions, setPermissions] = useState<string[]>(authState.permissions || []);
   const [authLoading, setAuthLoading] = useState(!authState.user);
+  const [bootstrapError, setBootstrapError] = useState<string | null>(null);
 
   useEffect(() => {
     setMounted(true);
@@ -97,11 +99,21 @@ export default function Home() {
 
   // 1. Fetch Workspace Data (Consolidated Bootstrap for 5x Performance)
   const fetchAppData = useCallback(async () => {
-    try {
-      const res = await fetch("/api/platform/bootstrap");
-      const json = await res.json();
+    setBootstrapError(null);
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 18000);
 
-      if (json.success && json.data) {
+    try {
+      const res = await fetch("/api/platform/bootstrap", { signal: controller.signal });
+      clearTimeout(timeoutId);
+
+      if (res.status === 401) {
+        window.location.replace("/login");
+        return;
+      }
+
+      const json = await parseApiResponse(res);
+      if (res.ok && json.success && json.data) {
         const { user, permissions: perms, tasks: tList, projects: pList, users: uList, sprints: sList, notifications: nList } = json.data;
         if (user) {
           setCurrentUser(user);
@@ -115,12 +127,12 @@ export default function Home() {
         if (nList) dispatch(setReduxNotifications(nList));
         setAuthLoading(false);
         return;
-      } else if (res.status === 401) {
-        window.location.replace("/login");
-        return;
       }
-    } catch {
-      // Fallback to individual endpoints if bootstrap encounters network error
+
+      throw new Error(json?.error?.message || `Workspace bootstrap failed (${res.status})`);
+    } catch (primaryErr: any) {
+      clearTimeout(timeoutId);
+      // Fallback to individual endpoints if bootstrap encounters error or timeout
       try {
         const [authRes, tasksRes, projectsRes, usersRes] = await Promise.all([
           fetch("/api/auth/me"),
@@ -128,21 +140,38 @@ export default function Home() {
           fetch("/api/projects"),
           fetch("/api/users"),
         ]);
+
+        if (authRes.status === 401) {
+          window.location.replace("/login");
+          return;
+        }
+
         const [authJson, tasksJson, projectsJson, usersJson] = await Promise.all([
-          authRes.json(),
-          tasksRes.json(),
-          projectsRes.json(),
-          usersRes.json(),
+          parseApiResponse(authRes),
+          parseApiResponse(tasksRes),
+          parseApiResponse(projectsRes),
+          parseApiResponse(usersRes),
         ]);
-        if (authJson.success && authJson.data?.user) {
+
+        if (authRes.ok && authJson.success && authJson.data?.user) {
           setCurrentUser(authJson.data.user);
           setPermissions(authJson.data.permissions || []);
+          dispatch(
+            setCredentials({
+              user: authJson.data.user,
+              token: "active-session",
+              permissions: authJson.data.permissions || [],
+            })
+          );
+        } else {
+          setBootstrapError(authJson?.error?.message || primaryErr?.message || "Unable to verify session.");
         }
         if (tasksJson.success) dispatch(setReduxTasks(tasksJson.data));
         if (projectsJson.success) setProjects(projectsJson.data);
         if (usersJson.success) setUsers(usersJson.data);
-      } catch (e) {
+      } catch (e: any) {
         console.error("Fallback load failed:", e);
+        setBootstrapError(e?.message || primaryErr?.message || "Failed to connect to Domain Expansion workspace.");
       }
     } finally {
       setAuthLoading(false);
@@ -230,12 +259,42 @@ export default function Home() {
     window.location.replace("/login");
   };
 
-  if (!mounted || authLoading || !currentUser) {
+  if (!mounted || authLoading || (!currentUser && !bootstrapError)) {
     return (
       <div className="h-screen w-screen flex items-center justify-center bg-[#F8FAFC] text-slate-800 text-xs">
         <div className="flex items-center gap-3">
           <div className="w-5 h-5 border-2 border-[#FF6200] border-t-transparent rounded-full animate-spin" />
           <span className="font-medium text-slate-600">Connecting to Domain Expansion workspace...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (!currentUser && bootstrapError) {
+    return (
+      <div className="h-screen w-screen flex items-center justify-center bg-[#F8FAFC] p-4 text-slate-800 text-xs">
+        <div className="w-full max-w-md p-6 rounded-2xl bg-white border border-slate-200 shadow-xl space-y-4 text-center">
+          <div className="text-sm font-bold text-slate-900">Unable to load workspace</div>
+          <p className="text-xs text-slate-500">{bootstrapError}</p>
+          <div className="flex items-center justify-center gap-2.5 pt-2">
+            <button
+              type="button"
+              onClick={() => {
+                setAuthLoading(true);
+                fetchAppData();
+              }}
+              className="px-4 py-2 rounded-xl bg-[#FF6200] hover:bg-[#e05600] text-white font-bold cursor-pointer"
+            >
+              Retry Connection
+            </button>
+            <button
+              type="button"
+              onClick={() => window.location.replace("/login")}
+              className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold cursor-pointer"
+            >
+              Go to Login
+            </button>
+          </div>
         </div>
       </div>
     );

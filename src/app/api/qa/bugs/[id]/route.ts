@@ -175,9 +175,53 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
           notificationsToCreate.push({
             userId: existing.assignedToId,
             senderUserId: currentUser.id,
-            title: `${existing.bugKey} Passed QA Verification`,
-            message: `${currentUser.name} verified ${existing.bugKey} as Passed.`,
+            title: `${existing.bugKey} ${body.status === "CLOSED" ? "Closed" : "Passed QA Verification"}`,
+            message: `${currentUser.name} marked ${existing.bugKey} as ${body.status === "CLOSED" ? "Closed" : "Passed"}.`,
             type: "BUG_PASSED",
+            bugId: existing.id,
+            taskId: existing.relatedTaskId || undefined,
+            link: existing.relatedTask ? `/tasks/${existing.relatedTask.taskKey}?bug=${existing.bugKey}` : `/qa?bug=${existing.bugKey}`,
+          });
+        }
+      } else if (body.status === "REJECTED") {
+        actionName = "QA_BUG_REJECTED";
+        const reason =
+          (typeof body.rejectionReason === "string" && body.rejectionReason.trim()) ||
+          (typeof body.failureReason === "string" && body.failureReason.trim()) ||
+          "";
+        desc = reason
+          ? `${currentUser.name} rejected ${existing.bugKey}. Reason: ${reason}`
+          : `${currentUser.name} rejected ${existing.bugKey}`;
+        if (reason) {
+          updateData.failureReason = reason;
+        }
+
+        if (body.rejectionComment && typeof body.rejectionComment === "string" && body.rejectionComment.trim()) {
+          await prisma.comment.create({
+            data: {
+              bugId: existing.id,
+              authorId: currentUser.id,
+              content: `🚫 **Bug Rejected**: ${reason || "Rejected during review"}\n\n${body.rejectionComment.trim()}`,
+            },
+          });
+        }
+
+        const recipientId =
+          existing.createdById && existing.createdById !== currentUser.id
+            ? existing.createdById
+            : existing.assignedToId && existing.assignedToId !== currentUser.id
+              ? existing.assignedToId
+              : null;
+
+        if (recipientId) {
+          notificationsToCreate.push({
+            userId: recipientId,
+            senderUserId: currentUser.id,
+            title: `${existing.bugKey} Marked as Rejected`,
+            message: reason
+              ? `${currentUser.name} rejected ${existing.bugKey}: "${reason}"`
+              : `${currentUser.name} rejected ${existing.bugKey}: "${existing.title}".`,
+            type: "BUG_STATUS_CHANGED",
             bugId: existing.id,
             taskId: existing.relatedTaskId || undefined,
             link: existing.relatedTask ? `/tasks/${existing.relatedTask.taskKey}?bug=${existing.bugKey}` : `/qa?bug=${existing.bugKey}`,
@@ -195,7 +239,19 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         oldValue: existing.status,
         newValue: body.status,
         description: desc,
-        metadata: body.failureReason ? JSON.stringify({ failureReason: body.failureReason, actualResult: body.actualResult }) : undefined,
+        metadata:
+          body.status === "REJECTED"
+            ? JSON.stringify({
+                rejectionReason:
+                  (typeof body.rejectionReason === "string" && body.rejectionReason.trim()) ||
+                  (typeof body.failureReason === "string" && body.failureReason.trim()) ||
+                  null,
+                rejectorRole: currentUser.role,
+                rejectorDepartment: currentUser.department || null,
+              })
+            : body.failureReason
+              ? JSON.stringify({ failureReason: body.failureReason, actualResult: body.actualResult })
+              : undefined,
       });
     }
 

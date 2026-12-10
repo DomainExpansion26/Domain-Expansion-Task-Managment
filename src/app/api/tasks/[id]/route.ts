@@ -121,11 +121,12 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const bugs = task.qaBugs || [];
     const bugStats = {
       total: bugs.length,
-      open: bugs.filter((b) => b.status === "OPEN" || b.status === "ASSIGNED" || b.status === "IN_PROGRESS").length,
+      open: bugs.filter((b) => b.status === "NEW" || b.status === "OPEN" || b.status === "ASSIGNED" || b.status === "IN_PROGRESS").length,
       readyForTesting: bugs.filter((b) => b.status === "READY_FOR_TESTING").length,
       inTesting: bugs.filter((b) => b.status === "IN_TESTING").length,
       passed: bugs.filter((b) => b.status === "PASSED" || b.status === "CLOSED").length,
       failed: bugs.filter((b) => b.status === "FAILED" || b.status === "REOPENED").length,
+      rejected: bugs.filter((b) => b.status === "REJECTED").length,
     };
 
     return NextResponse.json({

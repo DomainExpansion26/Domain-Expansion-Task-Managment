@@ -49,6 +49,7 @@ import {
 } from "lucide-react";
 import { AttendanceDetailModal } from "@/components/modals/AttendanceDetailModal";
 import { LeaveApplyModal } from "@/components/modals/LeaveApplyModal";
+import { ModalShell } from "@/components/modals/ModalShell";
 import { isTeamLead, isManager, isHRAdmin, isSuperAdmin } from "@/lib/permissions";
 import { formatDateTime, formatDate, getInitials, getAvatarGradient } from "@/lib/utils";
 
@@ -2055,261 +2056,270 @@ export function HRMSView({ currentUser, currentTab = "overview", onSelectTab }: 
       )}
 
       {/* EDIT PROFILE MODAL */}
-      {isEditProfileOpen && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fade-in">
-          <form
-            onSubmit={handleUpdateProfile}
-            className="w-full max-w-md rounded-3xl bg-white border border-gray-200 p-6 space-y-4 shadow-2xl text-xs"
+      <ModalShell
+        isOpen={isEditProfileOpen}
+        onClose={() => setIsEditProfileOpen(false)}
+        titleId="hrms-edit-profile-title"
+        maxWidthClass="max-w-md"
+        roundedClass="rounded-3xl"
+      >
+        <div className="shrink-0 flex items-center justify-between px-6 pt-5 pb-3 border-b border-gray-200 bg-gray-50/70">
+          <h3 id="hrms-edit-profile-title" className="text-sm font-bold text-gray-900">
+            Edit Contact & Personal Details
+          </h3>
+          <button
+            type="button"
+            onClick={() => setIsEditProfileOpen(false)}
+            className="p-1 rounded-lg hover:bg-gray-100 text-gray-500"
           >
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-gray-900">
-                Edit Contact & Personal Details
-              </h3>
-              <button
-                type="button"
-                onClick={() => setIsEditProfileOpen(false)}
-                className="p-1 rounded-lg hover:bg-gray-100 text-gray-500"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="space-y-3">
-              <div>
-                <label className="block text-gray-500 font-semibold mb-1">Phone Number</label>
-                <input
-                  type="text"
-                  placeholder="+91 9876543210"
-                  value={editPhone}
-                  onChange={(e) => setEditPhone(e.target.value)}
-                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-gray-900 focus:outline-none focus:border-cyan-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-gray-500 font-semibold mb-1">Emergency Contact</label>
-                <input
-                  type="text"
-                  placeholder="Contact Name & Number"
-                  value={editEmergency}
-                  onChange={(e) => setEditEmergency(e.target.value)}
-                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-gray-900 focus:outline-none focus:border-cyan-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-gray-500 font-semibold mb-1">Date of Birth *</label>
-                <input
-                  type="date"
-                  required
-                  value={editDob}
-                  onChange={(e) => setEditDob(e.target.value)}
-                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-gray-900 focus:outline-none focus:border-cyan-500 font-mono"
-                />
-                <p className="text-[10px] text-gray-400 mt-0.5">
-                  Used for birthday celebrations on the team dashboard.
-                </p>
-              </div>
-
-              <div>
-                <label className="block text-gray-500 font-semibold mb-1">Residential Address</label>
-                <textarea
-                  rows={2}
-                  value={editAddress}
-                  onChange={(e) => setEditAddress(e.target.value)}
-                  className="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 text-gray-900 focus:outline-none focus:border-cyan-500"
-                />
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setIsEditProfileOpen(false)}
-                className="px-4 py-2 rounded-xl text-xs text-gray-500 cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={savingProfile}
-                className="px-5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs shadow-md disabled:opacity-50 cursor-pointer"
-              >
-                {savingProfile ? "Saving..." : "Save Changes"}
-              </button>
-            </div>
-          </form>
+            <X className="w-4 h-4" />
+          </button>
         </div>
-      )}
+
+        <form onSubmit={handleUpdateProfile} className="flex flex-col flex-1 min-h-0 overflow-hidden text-xs">
+          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-6 space-y-3">
+            <div>
+              <label className="block text-gray-500 font-semibold mb-1">Phone Number</label>
+              <input
+                type="text"
+                placeholder="+91 9876543210"
+                value={editPhone}
+                onChange={(e) => setEditPhone(e.target.value)}
+                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-gray-900 focus:outline-none focus:border-cyan-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-gray-500 font-semibold mb-1">Emergency Contact</label>
+              <input
+                type="text"
+                placeholder="Contact Name & Number"
+                value={editEmergency}
+                onChange={(e) => setEditEmergency(e.target.value)}
+                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-gray-900 focus:outline-none focus:border-cyan-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-gray-500 font-semibold mb-1">Date of Birth *</label>
+              <input
+                type="date"
+                required
+                value={editDob}
+                onChange={(e) => setEditDob(e.target.value)}
+                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-gray-900 focus:outline-none focus:border-cyan-500 font-mono"
+              />
+              <p className="text-[10px] text-gray-400 mt-0.5">
+                Used for birthday celebrations on the team dashboard.
+              </p>
+            </div>
+
+            <div>
+              <label className="block text-gray-500 font-semibold mb-1">Residential Address</label>
+              <textarea
+                rows={2}
+                value={editAddress}
+                onChange={(e) => setEditAddress(e.target.value)}
+                className="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 text-gray-900 focus:outline-none focus:border-cyan-500"
+              />
+            </div>
+          </div>
+
+          <div className="shrink-0 flex justify-end gap-2 px-6 py-3.5 border-t border-gray-200 bg-gray-50">
+            <button
+              type="button"
+              onClick={() => setIsEditProfileOpen(false)}
+              className="px-4 py-2 rounded-xl text-xs text-gray-500 cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={savingProfile}
+              className="px-5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs shadow-md disabled:opacity-50 cursor-pointer"
+            >
+              {savingProfile ? "Saving..." : "Save Changes"}
+            </button>
+          </div>
+        </form>
+      </ModalShell>
 
       {/* UPLOAD DOCUMENT MODAL */}
-      {isUploadDocOpen && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fade-in">
-          <form
-            onSubmit={handleUploadDocument}
-            className="w-full max-w-md rounded-3xl bg-white border border-gray-200 p-6 space-y-4 shadow-2xl text-xs"
+      <ModalShell
+        isOpen={isUploadDocOpen}
+        onClose={() => setIsUploadDocOpen(false)}
+        titleId="hrms-upload-doc-title"
+        maxWidthClass="max-w-md"
+        roundedClass="rounded-3xl"
+      >
+        <div className="shrink-0 flex items-center justify-between px-6 pt-5 pb-3 border-b border-gray-200 bg-gray-50/70">
+          <h3 id="hrms-upload-doc-title" className="text-sm font-bold text-gray-900">
+            Upload Employee Document
+          </h3>
+          <button
+            type="button"
+            onClick={() => setIsUploadDocOpen(false)}
+            className="p-1 rounded-lg hover:bg-gray-100 text-gray-500"
           >
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-gray-900">
-                Upload Employee Document
-              </h3>
-              <button
-                type="button"
-                onClick={() => setIsUploadDocOpen(false)}
-                className="p-1 rounded-lg hover:bg-gray-100 text-gray-500"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="space-y-3">
-              <div>
-                <label className="block text-gray-500 font-semibold mb-1">Document Name *</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Identity Proof / PAN Card"
-                  value={docName}
-                  onChange={(e) => setDocName(e.target.value)}
-                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-gray-900 focus:outline-none focus:border-cyan-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-gray-500 font-semibold mb-1">Document URL / Storage Link *</label>
-                <input
-                  type="url"
-                  required
-                  placeholder="https://..."
-                  value={docUrl}
-                  onChange={(e) => setDocUrl(e.target.value)}
-                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-gray-900 focus:outline-none focus:border-cyan-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-gray-500 font-semibold mb-1">Category</label>
-                <select
-                  value={docCategory}
-                  onChange={(e) => setDocCategory(e.target.value)}
-                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-gray-900 focus:outline-none focus:border-cyan-500"
-                >
-                  <option value="IDENTITY">Identity Proof (Aadhaar/PAN/Passport)</option>
-                  <option value="EDUCATION">Education / Degree Certificate</option>
-                  <option value="EXPERIENCE">Previous Experience Letter</option>
-                  <option value="OFFER_LETTER">Offer / Appointment Letter</option>
-                  <option value="OTHER">Other Official Document</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setIsUploadDocOpen(false)}
-                className="px-4 py-2 rounded-xl text-xs text-gray-500 cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={uploadingDoc}
-                className="px-5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs shadow-md disabled:opacity-50 cursor-pointer"
-              >
-                {uploadingDoc ? "Uploading..." : "Upload Document"}
-              </button>
-            </div>
-          </form>
+            <X className="w-4 h-4" />
+          </button>
         </div>
-      )}
+
+        <form onSubmit={handleUploadDocument} className="flex flex-col flex-1 min-h-0 overflow-hidden text-xs">
+          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-6 space-y-3">
+            <div>
+              <label className="block text-gray-500 font-semibold mb-1">Document Name *</label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. Identity Proof / PAN Card"
+                value={docName}
+                onChange={(e) => setDocName(e.target.value)}
+                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-gray-900 focus:outline-none focus:border-cyan-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-gray-500 font-semibold mb-1">Document URL / Storage Link *</label>
+              <input
+                type="url"
+                required
+                placeholder="https://..."
+                value={docUrl}
+                onChange={(e) => setDocUrl(e.target.value)}
+                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-gray-900 focus:outline-none focus:border-cyan-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-gray-500 font-semibold mb-1">Category</label>
+              <select
+                value={docCategory}
+                onChange={(e) => setDocCategory(e.target.value)}
+                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-gray-900 focus:outline-none focus:border-cyan-500"
+              >
+                <option value="IDENTITY">Identity Proof (Aadhaar/PAN/Passport)</option>
+                <option value="EDUCATION">Education / Degree Certificate</option>
+                <option value="EXPERIENCE">Previous Experience Letter</option>
+                <option value="OFFER_LETTER">Offer / Appointment Letter</option>
+                <option value="OTHER">Other Official Document</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="shrink-0 flex justify-end gap-2 px-6 py-3.5 border-t border-gray-200 bg-gray-50">
+            <button
+              type="button"
+              onClick={() => setIsUploadDocOpen(false)}
+              className="px-4 py-2 rounded-xl text-xs text-gray-500 cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={uploadingDoc}
+              className="px-5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs shadow-md disabled:opacity-50 cursor-pointer"
+            >
+              {uploadingDoc ? "Uploading..." : "Upload Document"}
+            </button>
+          </div>
+        </form>
+      </ModalShell>
 
       {/* NEW HR REQUEST MODAL */}
-      {isNewRequestOpen && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fade-in">
-          <form
-            onSubmit={handleSubmitRequest}
-            className="w-full max-w-md rounded-3xl bg-white border border-gray-200 p-6 space-y-4 shadow-2xl text-xs"
+      <ModalShell
+        isOpen={isNewRequestOpen}
+        onClose={() => setIsNewRequestOpen(false)}
+        titleId="hrms-new-request-title"
+        maxWidthClass="max-w-md"
+        roundedClass="rounded-3xl"
+      >
+        <div className="shrink-0 flex items-center justify-between px-6 pt-5 pb-3 border-b border-gray-200 bg-gray-50/70">
+          <h3 id="hrms-new-request-title" className="text-sm font-bold text-gray-900">
+            Submit HR Service Desk Request
+          </h3>
+          <button
+            type="button"
+            onClick={() => setIsNewRequestOpen(false)}
+            className="p-1 rounded-lg hover:bg-gray-100 text-gray-500"
           >
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-gray-900">
-                Submit HR Service Desk Request
-              </h3>
-              <button
-                type="button"
-                onClick={() => setIsNewRequestOpen(false)}
-                className="p-1 rounded-lg hover:bg-gray-100 text-gray-500"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="space-y-3">
-              <div>
-                <label className="block text-gray-500 font-semibold mb-1">Request Type</label>
-                <select
-                  value={reqType}
-                  onChange={(e) => setReqType(e.target.value)}
-                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-gray-900 focus:outline-none focus:border-cyan-500"
-                >
-                  <option value="PROFILE_UPDATE">Profile Update / Correction</option>
-                  <option value="DOCUMENT_REQUEST">Salary Certificate / Experience Letter</option>
-                  <option value="HR_QUERY">General HR Policy Query</option>
-                  <option value="OTHER">Other Service Request</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-gray-500 font-semibold mb-1">Subject *</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Request for Bonafide Salary Certificate"
-                  value={reqSubject}
-                  onChange={(e) => setReqSubject(e.target.value)}
-                  className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-gray-900 focus:outline-none focus:border-cyan-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-gray-500 font-semibold mb-1">Detailed Description *</label>
-                <textarea
-                  rows={3}
-                  required
-                  placeholder="Provide context or details..."
-                  value={reqDesc}
-                  onChange={(e) => setReqDesc(e.target.value)}
-                  className="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 text-gray-900 focus:outline-none focus:border-cyan-500"
-                />
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setIsNewRequestOpen(false)}
-                className="px-4 py-2 rounded-xl text-xs text-gray-500 cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={submittingReq}
-                className="px-5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs shadow-md disabled:opacity-50 cursor-pointer"
-              >
-                {submittingReq ? "Submitting..." : "Submit Request"}
-              </button>
-            </div>
-          </form>
+            <X className="w-4 h-4" />
+          </button>
         </div>
-      )}
+
+        <form onSubmit={handleSubmitRequest} className="flex flex-col flex-1 min-h-0 overflow-hidden text-xs">
+          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-6 space-y-3">
+            <div>
+              <label className="block text-gray-500 font-semibold mb-1">Request Type</label>
+              <select
+                value={reqType}
+                onChange={(e) => setReqType(e.target.value)}
+                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-gray-900 focus:outline-none focus:border-cyan-500"
+              >
+                <option value="PROFILE_UPDATE">Profile Update / Correction</option>
+                <option value="DOCUMENT_REQUEST">Salary Certificate / Experience Letter</option>
+                <option value="HR_QUERY">General HR Policy Query</option>
+                <option value="OTHER">Other Service Request</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-gray-500 font-semibold mb-1">Subject *</label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. Request for Bonafide Salary Certificate"
+                value={reqSubject}
+                onChange={(e) => setReqSubject(e.target.value)}
+                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-gray-900 focus:outline-none focus:border-cyan-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-gray-500 font-semibold mb-1">Detailed Description *</label>
+              <textarea
+                rows={3}
+                required
+                placeholder="Provide context or details..."
+                value={reqDesc}
+                onChange={(e) => setReqDesc(e.target.value)}
+                className="w-full bg-gray-50 border border-gray-200 rounded-xl p-3 text-gray-900 focus:outline-none focus:border-cyan-500"
+              />
+            </div>
+          </div>
+
+          <div className="shrink-0 flex justify-end gap-2 px-6 py-3.5 border-t border-gray-200 bg-gray-50">
+            <button
+              type="button"
+              onClick={() => setIsNewRequestOpen(false)}
+              className="px-4 py-2 rounded-xl text-xs text-gray-500 cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={submittingReq}
+              className="px-5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs shadow-md disabled:opacity-50 cursor-pointer"
+            >
+              {submittingReq ? "Submitting..." : "Submit Request"}
+            </button>
+          </div>
+        </form>
+      </ModalShell>
 
       {/* VIEW PAYSLIP MODAL */}
-      {selectedPayslip && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-w-xl rounded-3xl bg-white border border-gray-200 p-6 space-y-5 shadow-2xl text-xs text-gray-900">
-            <div className="flex items-center justify-between border-b border-gray-200 pb-3">
+      <ModalShell
+        isOpen={Boolean(selectedPayslip)}
+        onClose={() => setSelectedPayslip(null)}
+        titleId="hrms-view-payslip-title"
+        maxWidthClass="max-w-xl"
+        roundedClass="rounded-3xl"
+      >
+        {selectedPayslip && (
+          <>
+            <div className="shrink-0 flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-gray-50/70">
               <div>
-                <h3 className="text-base font-bold text-gray-900">
+                <h3 id="hrms-view-payslip-title" className="text-base font-bold text-gray-900">
                   Salary Statement / Payslip
                 </h3>
                 <p className="text-gray-500 font-mono text-[11px]">
@@ -2324,59 +2334,61 @@ export function HRMSView({ currentUser, currentTab = "overview", onSelectTab }: 
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-4 p-4 rounded-2xl bg-gray-50 border border-gray-100">
-              <div>
-                <div className="text-[10px] text-gray-400 uppercase">Employee Name</div>
-                <div className="font-bold text-gray-900">{currentUser?.name}</div>
+            <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-6 space-y-5 text-xs text-gray-900">
+              <div className="grid grid-cols-2 gap-4 p-4 rounded-2xl bg-gray-50 border border-gray-100">
+                <div>
+                  <div className="text-[10px] text-gray-400 uppercase">Employee Name</div>
+                  <div className="font-bold text-gray-900">{currentUser?.name}</div>
+                </div>
+                <div>
+                  <div className="text-[10px] text-gray-400 uppercase">Employee ID</div>
+                  <div className="font-mono font-bold">{profileData?.hrProfile?.employeeId || "EMP-" + currentUser?.id?.slice(0, 5).toUpperCase()}</div>
+                </div>
               </div>
-              <div>
-                <div className="text-[10px] text-gray-400 uppercase">Employee ID</div>
-                <div className="font-mono font-bold">{profileData?.hrProfile?.employeeId || "EMP-" + currentUser?.id?.slice(0, 5).toUpperCase()}</div>
+
+              {/* Earnings Breakdown */}
+              <div className="space-y-2">
+                <div className="text-[11px] font-bold text-gray-500 uppercase">Earnings</div>
+                <div className="space-y-1.5">
+                  <div className="flex justify-between">
+                    <span>Basic Salary</span>
+                    <span className="font-mono font-bold">₹{(selectedPayslip.basic || 0).toLocaleString()}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>House Rent Allowance (HRA)</span>
+                    <span className="font-mono font-bold">₹{(selectedPayslip.hra || 0).toLocaleString()}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Special Allowance</span>
+                    <span className="font-mono font-bold">₹{(selectedPayslip.allowances || 0).toLocaleString()}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Deductions Breakdown */}
+              <div className="space-y-2 pt-2 border-t border-gray-100">
+                <div className="text-[11px] font-bold text-gray-500 uppercase">Deductions</div>
+                <div className="flex justify-between text-rose-500">
+                  <span>Provident Fund & Taxes</span>
+                  <span className="font-mono font-bold">₹{(selectedPayslip.deductions || 0).toLocaleString()}</span>
+                </div>
+              </div>
+
+              {/* Net Salary Total */}
+              <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex justify-between items-center">
+                <div>
+                  <div className="text-[10px] font-bold text-emerald-600 uppercase">Net Disbursed Pay</div>
+                  <div className="text-xl font-black font-mono text-emerald-600">
+                    ₹{(selectedPayslip.netSalary || 0).toLocaleString()}
+                  </div>
+                </div>
+                <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-600">
+                  DISBURSED
+                </span>
               </div>
             </div>
 
-            {/* Earnings Breakdown */}
-            <div className="space-y-2">
-              <div className="text-[11px] font-bold text-gray-500 uppercase">Earnings</div>
-              <div className="space-y-1.5">
-                <div className="flex justify-between">
-                  <span>Basic Salary</span>
-                  <span className="font-mono font-bold">₹{(selectedPayslip.basic || 0).toLocaleString()}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>House Rent Allowance (HRA)</span>
-                  <span className="font-mono font-bold">₹{(selectedPayslip.hra || 0).toLocaleString()}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Special Allowance</span>
-                  <span className="font-mono font-bold">₹{(selectedPayslip.allowances || 0).toLocaleString()}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Deductions Breakdown */}
-            <div className="space-y-2 pt-2 border-t border-gray-100">
-              <div className="text-[11px] font-bold text-gray-500 uppercase">Deductions</div>
-              <div className="flex justify-between text-rose-500">
-                <span>Provident Fund & Taxes</span>
-                <span className="font-mono font-bold">₹{(selectedPayslip.deductions || 0).toLocaleString()}</span>
-              </div>
-            </div>
-
-            {/* Net Salary Total */}
-            <div className="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex justify-between items-center">
-              <div>
-                <div className="text-[10px] font-bold text-emerald-600 uppercase">Net Disbursed Pay</div>
-                <div className="text-xl font-black font-mono text-emerald-600">
-                  ₹{(selectedPayslip.netSalary || 0).toLocaleString()}
-                </div>
-              </div>
-              <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-600">
-                DISBURSED
-              </span>
-            </div>
-
-            <div className="flex justify-end pt-2">
+            <div className="shrink-0 flex justify-end px-6 py-3.5 border-t border-gray-200 bg-gray-50">
               <button
                 type="button"
                 onClick={() => window.print()}
@@ -2386,9 +2398,9 @@ export function HRMSView({ currentUser, currentTab = "overview", onSelectTab }: 
                 <span>Print / Save PDF</span>
               </button>
             </div>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </ModalShell>
 
       {/* Apply Leave Modal */}
       <LeaveApplyModal

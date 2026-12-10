@@ -88,7 +88,7 @@ export function MyWorkView({
   // Bugs breakdown
   const failedBugs = myBugs.filter((b) => b.status === "FAILED" || b.status === "REOPENED");
   const readyBugs = myBugs.filter((b) => b.status === "READY_FOR_TESTING");
-  const activeBugs = myBugs.filter((b) => b.status !== "PASSED" && b.status !== "CLOSED");
+  const activeBugs = myBugs.filter((b) => b.status !== "PASSED" && b.status !== "CLOSED" && b.status !== "REJECTED");
 
   // Ready for Testing items (tasks + bugs)
   const readyTasks = tasks.filter((t) => t.status === "READY_FOR_TESTING");
@@ -394,12 +394,16 @@ export function MyWorkView({
                         <td className="py-3.5 px-4 whitespace-nowrap">
                           <span
                             className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border uppercase ${
-                              b.status === "FAILED"
+                              b.status === "FAILED" || b.status === "REJECTED"
                                 ? "bg-rose-50 border-rose-200 text-rose-700"
                                 : b.status === "READY_FOR_TESTING"
                                 ? "bg-purple-50 border-purple-200 text-purple-700"
                                 : b.status === "PASSED"
                                 ? "bg-emerald-50 border-emerald-200 text-emerald-700"
+                                : b.status === "NEW"
+                                ? "bg-sky-50 border-sky-200 text-sky-700"
+                                : b.status === "CLOSED"
+                                ? "bg-slate-100 border-slate-200 text-slate-600"
                                 : "bg-blue-50 border-blue-200 text-blue-700"
                             }`}
                           >

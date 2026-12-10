@@ -19,6 +19,7 @@ import {
   EyeOff,
 } from "lucide-react";
 import { formatDateTime } from "@/lib/utils";
+import { ModalShell } from "@/components/modals/ModalShell";
 
 interface AdminSettingsViewProps {
   currentUser: any;
@@ -425,11 +426,19 @@ export function AdminSettingsView({ currentUser }: AdminSettingsViewProps) {
       )}
 
       {/* Edit Provider Modal */}
-      {editingProvider && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-md animate-fade-in">
-          <div className="relative w-full max-w-md bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-white">
-              <h2 className="text-sm font-bold text-white">Configure {editingProvider.provider}</h2>
+      <ModalShell
+        isOpen={Boolean(editingProvider)}
+        onClose={() => setEditingProvider(null)}
+        titleId="edit-provider-modal-title"
+        maxWidthClass="max-w-md"
+        roundedClass="rounded-2xl"
+      >
+        {editingProvider && (
+          <>
+            <div className="shrink-0 flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-white">
+              <h2 id="edit-provider-modal-title" className="text-sm font-bold text-slate-900">
+                Configure {editingProvider.provider}
+              </h2>
               <button
                 onClick={() => setEditingProvider(null)}
                 className="p-1 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-900"
@@ -438,7 +447,8 @@ export function AdminSettingsView({ currentUser }: AdminSettingsViewProps) {
               </button>
             </div>
 
-            <form onSubmit={handleSaveProvider} className="p-6 space-y-4 text-xs">
+            <form onSubmit={handleSaveProvider} className="flex flex-col flex-1 min-h-0 overflow-hidden text-xs">
+              <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-6 space-y-4">
               <div>
                 <label className="block text-slate-700 font-semibold mb-1">API Key</label>
                 <div className="relative">
@@ -482,7 +492,9 @@ export function AdminSettingsView({ currentUser }: AdminSettingsViewProps) {
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
+              </div>
+
+              <div className="shrink-0 flex justify-end gap-2 px-6 py-3.5 border-t border-slate-200 bg-slate-50">
                 <button
                   type="button"
                   onClick={() => setEditingProvider(null)}
@@ -498,9 +510,9 @@ export function AdminSettingsView({ currentUser }: AdminSettingsViewProps) {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </ModalShell>
     </div>
   );
 }

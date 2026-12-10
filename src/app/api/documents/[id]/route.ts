@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUserFromRequest } from "@/lib/auth";
 import { isSuperAdmin, isManager, isTeamLead } from "@/lib/permissions";
+import { deleteFileFromStorage } from "@/lib/storage";
 
 function normalizeDepartment(dept?: string | null): string {
   if (!dept) return "GENERAL";
@@ -111,8 +112,13 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
       await prisma.$executeRawUnsafe(`DELETE FROM "OrganizationDocument" WHERE id = $1`, id);
     }
 
-    try {
-      await prisma.auditLog.create({
+    await deleteFileFromStorage({
+      storagePath: existing.storagePath,
+      fileUrl: existing.fileUrl,
+    });
+
+    void prisma.auditLog
+      .create({
         data: {
           userId: currentUser.id,
           action: "DOCUMENT_DELETED",
@@ -120,8 +126,8 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
           entityId: id,
           detailsJson: JSON.stringify({ title: existing.title, department: existing.department }),
         },
-      });
-    } catch {}
+      })
+      .catch(() => {});
 
     return NextResponse.json({
       success: true,

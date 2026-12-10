@@ -67,11 +67,11 @@ export async function GET(request: NextRequest) {
       }),
     ]);
 
-    const activeBugs = myBugs.filter((b) => b.status !== "PASSED" && b.status !== "CLOSED");
+    const activeBugs = myBugs.filter((b) => b.status !== "PASSED" && b.status !== "CLOSED" && b.status !== "REJECTED");
     const failedBugs = myBugs.filter((b) => b.status === "FAILED" || b.status === "REOPENED");
     const readyForTestingBugs = myBugs.filter((b) => b.status === "READY_FOR_TESTING");
-    const inProgressBugs = myBugs.filter((b) => b.status === "IN_PROGRESS" || b.status === "ASSIGNED" || b.status === "OPEN");
-    const overdueBugs = myBugs.filter((b) => b.endDate && new Date(b.endDate) < now && b.status !== "PASSED" && b.status !== "CLOSED");
+    const inProgressBugs = myBugs.filter((b) => b.status === "IN_PROGRESS" || b.status === "ASSIGNED" || b.status === "OPEN" || b.status === "NEW");
+    const overdueBugs = myBugs.filter((b) => b.endDate && new Date(b.endDate) < now && b.status !== "PASSED" && b.status !== "CLOSED" && b.status !== "REJECTED");
 
     return NextResponse.json({
       success: true,

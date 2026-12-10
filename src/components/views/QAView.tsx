@@ -53,6 +53,7 @@ export function QAView({
 
   const [counts, setCounts] = useState({
     totalBugs: 0,
+    newBugs: 0,
     open: 0,
     inProgress: 0,
     readyForTesting: 0,
@@ -60,6 +61,7 @@ export function QAView({
     failed: 0,
     passed: 0,
     closed: 0,
+    rejected: 0,
     critical: 0,
   });
   const [loading, setLoading] = useState(qaState.bugs.length === 0);
@@ -158,8 +160,30 @@ export function QAView({
     return true;
   });
 
+  const handleInlineBugStatusChange = async (bug: any, newStatus: string) => {
+    const updatedBugs = bugs.map((b) => (b.id === bug.id ? { ...b, status: newStatus } : b));
+    dispatch(setQABugs(updatedBugs));
+    try {
+      const res = await fetch(`/api/qa/bugs/${bug.bugKey || bug.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: newStatus }),
+      });
+      if (res.ok) {
+        fetchQAData();
+      } else {
+        fetchQAData();
+      }
+    } catch (err) {
+      console.error("Failed to update bug status:", err);
+      fetchQAData();
+    }
+  };
+
   const getBugStatusBadge = (status: string) => {
     switch (status) {
+      case "NEW":
+        return "bg-sky-50 border-sky-200 text-sky-700";
       case "FAILED":
         return "bg-red-50 border-red-200 text-red-600";
       case "PASSED":
@@ -172,6 +196,8 @@ export function QAView({
         return "bg-blue-50 border-blue-200 text-blue-700";
       case "ASSIGNED":
         return "bg-amber-50 border-amber-200 text-amber-700";
+      case "REJECTED":
+        return "bg-rose-50 border-rose-300 text-rose-700";
       case "CLOSED":
         return "bg-slate-100 border-slate-200 text-slate-600";
       default:
@@ -216,7 +242,19 @@ export function QAView({
       </div>
 
       {/* QA KPI Metrics Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-9 gap-3">
+        <div
+          onClick={() => setStatusFilter(statusFilter === "NEW" ? "ALL" : "NEW")}
+          className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer shadow-xs ${
+            statusFilter === "NEW"
+              ? "bg-sky-50/70 border-sky-500 shadow-sm"
+              : "bg-white border-slate-200 hover:border-slate-300"
+          }`}
+        >
+          <div className="text-[10px] text-slate-500 uppercase font-mono font-medium">New</div>
+          <div className="text-xl font-black text-sky-600 mt-1">{counts.newBugs || 0}</div>
+        </div>
+
         <div
           onClick={() => setStatusFilter(statusFilter === "OPEN" ? "ALL" : "OPEN")}
           className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer shadow-xs ${
@@ -306,6 +344,18 @@ export function QAView({
           <div className="text-[10px] text-slate-500 uppercase font-mono font-medium">Closed</div>
           <div className="text-xl font-black text-slate-600 mt-1">{counts.closed}</div>
         </div>
+
+        <div
+          onClick={() => setStatusFilter(statusFilter === "REJECTED" ? "ALL" : "REJECTED")}
+          className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer shadow-xs ${
+            statusFilter === "REJECTED"
+              ? "bg-rose-50/70 border-rose-500 shadow-sm"
+              : "bg-white border-slate-200 hover:border-slate-300"
+          }`}
+        >
+          <div className="text-[10px] text-slate-500 uppercase font-mono font-medium">Rejected</div>
+          <div className="text-xl font-black text-rose-600 mt-1">{counts.rejected || 0}</div>
+        </div>
       </div>
 
       {/* Toolbar: Filters & View Switcher */}
@@ -331,6 +381,7 @@ export function QAView({
             className="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-700 font-medium focus:outline-none focus:border-[#FF6200]"
           >
             <option value="ALL">All Statuses</option>
+            <option value="NEW">New</option>
             <option value="OPEN">Open</option>
             <option value="ASSIGNED">Assigned</option>
             <option value="IN_PROGRESS">In Progress</option>
@@ -338,6 +389,7 @@ export function QAView({
             <option value="IN_TESTING">In Testing</option>
             <option value="FAILED">Failed</option>
             <option value="PASSED">Passed</option>
+            <option value="REJECTED">Rejected</option>
             <option value="CLOSED">Closed</option>
           </select>
 
@@ -487,14 +539,29 @@ export function QAView({
                       </td>
 
                       {/* Status */}
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <span
-                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold border uppercase tracking-wider ${getBugStatusBadge(
+                      <td
+                        className="py-3.5 px-4 whitespace-nowrap"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <select
+                          value={bug.status || "NEW"}
+                          onChange={(e) => handleInlineBugStatusChange(bug, e.target.value)}
+                          aria-label={`Status for ${bug.bugKey}`}
+                          className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold border uppercase tracking-wider cursor-pointer focus:outline-none focus:ring-1 focus:ring-[#FF6200] ${getBugStatusBadge(
                             bug.status
                           )}`}
                         >
-                          {bug.status?.replace(/_/g, " ")}
-                        </span>
+                          <option value="NEW">New</option>
+                          <option value="OPEN">Open</option>
+                          <option value="ASSIGNED">Assigned</option>
+                          <option value="IN_PROGRESS">In Progress</option>
+                          <option value="READY_FOR_TESTING">Ready for Testing</option>
+                          <option value="IN_TESTING">In Testing</option>
+                          <option value="FAILED">Failed</option>
+                          <option value="PASSED">Passed</option>
+                          <option value="REJECTED">Rejected</option>
+                          <option value="CLOSED">Closed</option>
+                        </select>
                       </td>
 
                       {/* Priority */}

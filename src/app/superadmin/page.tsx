@@ -19,7 +19,7 @@ export default function SuperAdminGatewayPage() {
       .then((res) => res.json())
       .then((json) => {
         if (json.success && json.data) {
-          setCurrentUser(json.data);
+          setCurrentUser(json.data.user || json.data);
         } else {
           setCurrentUser(null);
         }

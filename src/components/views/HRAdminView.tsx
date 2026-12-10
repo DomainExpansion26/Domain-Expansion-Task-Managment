@@ -32,6 +32,7 @@ import {
 } from "lucide-react";
 import { AttendanceDetailModal } from "@/components/modals/AttendanceDetailModal";
 import { EmployeeDetailModal } from "@/components/modals/EmployeeDetailModal";
+import { ModalShell } from "@/components/modals/ModalShell";
 import { isHRAdmin, isSuperAdmin } from "@/lib/permissions";
 import { getInitials, getAvatarGradient, formatDate, formatDateTime } from "@/lib/utils";
 
@@ -937,26 +938,29 @@ export function HRAdminView({ currentUser }: HRAdminViewProps) {
       )}
 
       {/* ADD EMPLOYEE MODAL */}
-      {isAddEmployeeOpen && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fade-in">
-          <form
-            onSubmit={handleAddEmployee}
-            className="w-full max-w-lg rounded-3xl bg-white border border-gray-200 p-6 space-y-4 shadow-2xl text-xs"
+      <ModalShell
+        isOpen={isAddEmployeeOpen}
+        onClose={() => setIsAddEmployeeOpen(false)}
+        titleId="hr-add-employee-title"
+        maxWidthClass="max-w-lg"
+        roundedClass="rounded-3xl"
+      >
+        <div className="shrink-0 flex items-center justify-between px-6 pt-5 pb-3 border-b border-gray-200 bg-gray-50/70">
+          <h3 id="hr-add-employee-title" className="text-sm font-bold text-gray-900 flex items-center gap-2">
+            <Users className="w-4 h-4 text-cyan-600" />
+            <span>Add New Employee</span>
+          </h3>
+          <button
+            type="button"
+            onClick={() => setIsAddEmployeeOpen(false)}
+            className="p-1 rounded-lg hover:bg-gray-100 text-gray-500"
           >
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-gray-900 flex items-center gap-2">
-                <Users className="w-4 h-4 text-cyan-600" />
-                <span>Add New Employee</span>
-              </h3>
-              <button
-                type="button"
-                onClick={() => setIsAddEmployeeOpen(false)}
-                className="p-1 rounded-lg hover:bg-gray-100 text-gray-500"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+            <X className="w-4 h-4" />
+          </button>
+        </div>
 
+        <form onSubmit={handleAddEmployee} className="flex flex-col flex-1 min-h-0 overflow-hidden text-xs">
+          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-6 space-y-4">
             {addError && (
               <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-500 text-xs">
                 {addError}
@@ -1033,48 +1037,51 @@ export function HRAdminView({ currentUser }: HRAdminViewProps) {
                 />
               </div>
             </div>
+          </div>
 
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setIsAddEmployeeOpen(false)}
-                className="px-4 py-2 rounded-xl text-xs text-gray-500"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={actionLoading}
-                className="px-5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs shadow-md disabled:opacity-50"
-              >
-                {actionLoading ? "Creating..." : "Create Employee"}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+          <div className="shrink-0 flex justify-end gap-2 px-6 py-3.5 border-t border-gray-200 bg-gray-50">
+            <button
+              type="button"
+              onClick={() => setIsAddEmployeeOpen(false)}
+              className="px-4 py-2 rounded-xl text-xs text-gray-500"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={actionLoading}
+              className="px-5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs shadow-md disabled:opacity-50"
+            >
+              {actionLoading ? "Creating..." : "Create Employee"}
+            </button>
+          </div>
+        </form>
+      </ModalShell>
 
       {/* GENERATE PAYSLIPS MODAL */}
-      {isGeneratePayslipOpen && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fade-in">
-          <form
-            onSubmit={handleGeneratePayslips}
-            className="w-full max-w-sm rounded-3xl bg-white border border-gray-200 p-6 space-y-4 shadow-2xl text-xs"
+      <ModalShell
+        isOpen={isGeneratePayslipOpen}
+        onClose={() => setIsGeneratePayslipOpen(false)}
+        titleId="hr-generate-payslips-title"
+        maxWidthClass="max-w-sm"
+        roundedClass="rounded-3xl"
+      >
+        <div className="shrink-0 flex items-center justify-between px-6 pt-5 pb-3 border-b border-gray-200 bg-gray-50/70">
+          <h3 id="hr-generate-payslips-title" className="text-sm font-bold text-gray-900 flex items-center gap-2">
+            <DollarSign className="w-4 h-4 text-cyan-600" />
+            <span>Generate Monthly Payslips</span>
+          </h3>
+          <button
+            type="button"
+            onClick={() => setIsGeneratePayslipOpen(false)}
+            className="p-1 rounded-lg hover:bg-gray-100 text-gray-500"
           >
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-gray-900 flex items-center gap-2">
-                <DollarSign className="w-4 h-4 text-cyan-600" />
-                <span>Generate Monthly Payslips</span>
-              </h3>
-              <button
-                type="button"
-                onClick={() => setIsGeneratePayslipOpen(false)}
-                className="p-1 rounded-lg hover:bg-gray-100 text-gray-500"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+            <X className="w-4 h-4" />
+          </button>
+        </div>
 
+        <form onSubmit={handleGeneratePayslips} className="flex flex-col flex-1 min-h-0 overflow-hidden text-xs">
+          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-6 space-y-4">
             {payslipSuccessMsg && (
               <div className="p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-500 text-xs">
                 {payslipSuccessMsg}
@@ -1108,26 +1115,26 @@ export function HRAdminView({ currentUser }: HRAdminViewProps) {
                 />
               </div>
             </div>
+          </div>
 
-            <div className="flex justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setIsGeneratePayslipOpen(false)}
-                className="px-4 py-2 rounded-xl text-xs text-gray-500"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={actionLoading}
-                className="px-5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs shadow-md disabled:opacity-50"
-              >
-                {actionLoading ? "Generating..." : "Generate For All"}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+          <div className="shrink-0 flex justify-end gap-2 px-6 py-3.5 border-t border-gray-200 bg-gray-50">
+            <button
+              type="button"
+              onClick={() => setIsGeneratePayslipOpen(false)}
+              className="px-4 py-2 rounded-xl text-xs text-gray-500"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={actionLoading}
+              className="px-5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs shadow-md disabled:opacity-50"
+            >
+              {actionLoading ? "Generating..." : "Generate For All"}
+            </button>
+          </div>
+        </form>
+      </ModalShell>
 
       {/* Manage Employee Modal */}
       {selectedEmployeeId && (

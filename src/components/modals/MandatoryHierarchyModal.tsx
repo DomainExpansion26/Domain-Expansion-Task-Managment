@@ -124,10 +124,10 @@ export function MandatoryHierarchyModal({
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm text-slate-800">
-      <div className="relative w-full max-w-lg bg-white border border-slate-200 rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col animate-fade-in">
+    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm overflow-hidden overscroll-none text-slate-800">
+      <div className="relative w-full max-w-lg bg-white border border-slate-200 rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] supports-[height:100dvh]:max-h-[90dvh] min-h-0 flex flex-col">
         {/* Top Header Banner */}
-        <div className="p-6 border-b border-slate-100 bg-slate-50/70">
+        <div className="shrink-0 p-6 border-b border-slate-100 bg-slate-50/70">
           <div className="flex items-center gap-3 mb-2">
             <div className="p-2.5 rounded-2xl bg-orange-50 border border-orange-200 text-[#FF6200]">
               <UserCheck className="w-5 h-5" />
@@ -173,7 +173,7 @@ export function MandatoryHierarchyModal({
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4 text-xs">
+        <form onSubmit={handleSubmit} className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-6 space-y-4 text-xs">
           {error && (
             <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 flex items-start gap-2">
               <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />

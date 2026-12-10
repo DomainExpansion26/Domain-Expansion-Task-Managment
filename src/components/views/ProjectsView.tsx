@@ -19,6 +19,7 @@ import {
 import { formatDate, getInitials, getAvatarGradient } from "@/lib/utils";
 import { isSuperAdmin, canUserCreateProject, PROJECT_ROLES, PROJECT_ROLE_LABELS, ProjectRole, normalizeProjectRole } from "@/lib/permissions";
 import { ProjectMembersModal } from "@/components/modals/ProjectMembersModal";
+import { ModalShell } from "@/components/modals/ModalShell";
 
 interface ProjectsViewProps {
   projects: any[];
@@ -329,28 +330,35 @@ export function ProjectsView({
       )}
 
       {/* Create Project Modal with Member Assignment */}
-      {showCreateModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
-          <div className="relative w-full max-w-xl bg-white border border-slate-200 rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
-              <div className="flex items-center gap-2">
-                <div className="p-1.5 rounded-lg bg-[#FF6200]/10 text-[#FF6200]">
-                  <FolderKanban className="w-4 h-4" />
-                </div>
-                <div>
-                  <h2 className="text-sm font-bold text-slate-900">Create New Project</h2>
-                  <p className="text-[10px] text-slate-500">Assign team members with specific project roles</p>
-                </div>
-              </div>
-              <button
-                onClick={() => setShowCreateModal(false)}
-                className="p-1 rounded-lg hover:bg-slate-200 text-slate-400 hover:text-slate-700"
-              >
-                <X className="w-5 h-5" />
-              </button>
+      <ModalShell
+        isOpen={showCreateModal}
+        onClose={() => setShowCreateModal(false)}
+        titleId="create-project-modal-title"
+        maxWidthClass="max-w-xl"
+        roundedClass="rounded-3xl"
+      >
+        <div className="shrink-0 flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
+          <div className="flex items-center gap-2">
+            <div className="p-1.5 rounded-lg bg-[#FF6200]/10 text-[#FF6200]">
+              <FolderKanban className="w-4 h-4" />
             </div>
+            <div>
+              <h2 id="create-project-modal-title" className="text-sm font-bold text-slate-900">
+                Create New Project
+              </h2>
+              <p className="text-[10px] text-slate-500">Assign team members with specific project roles</p>
+            </div>
+          </div>
+          <button
+            onClick={() => setShowCreateModal(false)}
+            className="p-1 rounded-lg hover:bg-slate-200 text-slate-400 hover:text-slate-700"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
 
-            <form onSubmit={handleCreateProject} className="p-6 space-y-4 text-xs overflow-y-auto flex-1">
+        <form onSubmit={handleCreateProject} className="flex flex-col flex-1 min-h-0 overflow-hidden text-xs">
+          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-6 space-y-4">
               {error && (
                 <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700">
                   {error}
@@ -503,26 +511,26 @@ export function ProjectsView({
                 )}
               </div>
 
-              <div className="flex justify-end gap-2 pt-4 border-t border-slate-200">
-                <button
-                  type="button"
-                  onClick={() => setShowCreateModal(false)}
-                  className="px-4 py-2 rounded-xl text-slate-600 hover:text-slate-900"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="px-5 py-2.5 rounded-xl bg-[#FF6200] hover:bg-[#FF8C42] text-white font-bold transition-all shadow-[0_0_15px_rgba(255,98,0,0.3)]"
-                >
-                  {loading ? "Creating..." : "Save Project & Members"}
-                </button>
-              </div>
-            </form>
           </div>
-        </div>
-      )}
+
+          <div className="shrink-0 flex justify-end gap-2 px-6 py-4 border-t border-slate-200 bg-slate-50">
+            <button
+              type="button"
+              onClick={() => setShowCreateModal(false)}
+              className="px-4 py-2 rounded-xl text-slate-600 hover:text-slate-900"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={loading}
+              className="px-5 py-2.5 rounded-xl bg-[#FF6200] hover:bg-[#FF8C42] text-white font-bold transition-all shadow-[0_0_15px_rgba(255,98,0,0.3)]"
+            >
+              {loading ? "Creating..." : "Save Project & Members"}
+            </button>
+          </div>
+        </form>
+      </ModalShell>
     </div>
   );
 }

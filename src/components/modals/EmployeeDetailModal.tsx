@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { ModalShell } from "@/components/modals/ModalShell";
 import {
   X,
   User,
@@ -195,64 +196,69 @@ export function EmployeeDetailModal({
   const u = employeeData?.user;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-900/40 backdrop-blur-md animate-fade-in">
-      <div className="relative w-full max-w-4xl max-h-[92vh] bg-white border border-gray-200 rounded-3xl shadow-2xl flex flex-col overflow-hidden text-gray-900">
-        {/* Modal Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-gray-50/70">
-          <div className="flex items-center gap-3">
-            <div
-              className={`w-10 h-10 rounded-2xl bg-gradient-to-tr ${getAvatarGradient(
-                u?.name || "User"
-              )} flex items-center justify-center text-sm font-black text-white uppercase shadow-md flex-shrink-0`}
-            >
-              {getInitials(u?.name || "U")}
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-base font-bold text-gray-900">
-                  {u?.name || "Employee Profile"}
-                </h2>
-                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-600 border border-cyan-500/30">
-                  {u?.hrProfile?.employeeId || "EMP-" + (userId.slice(0, 5).toUpperCase())}
-                </span>
-                <span
-                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                    (u?.hrProfile?.status || (u?.isActive ? "ACTIVE" : "INACTIVE")) === "ACTIVE"
-                      ? "bg-emerald-500/15 text-emerald-500"
-                      : "bg-amber-500/15 text-amber-500"
-                  }`}
-                >
-                  {u?.hrProfile?.status || (u?.isActive ? "ACTIVE" : "INACTIVE")}
-                </span>
-              </div>
-              <p className="text-xs text-gray-500">
-                {u?.jobTitle || "Employee"} • {u?.department || "General"} • {u?.email}
-              </p>
-            </div>
-          </div>
-
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-xl hover:bg-gray-200 text-gray-500 hover:text-gray-900 transition-colors"
+    <ModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      titleId="employee-detail-modal-title"
+      maxWidthClass="max-w-4xl"
+      roundedClass="rounded-3xl"
+    >
+      {/* Modal Header */}
+      <div className="shrink-0 flex items-center justify-between px-6 py-4 border-b border-gray-200 bg-gray-50/70">
+        <div className="flex items-center gap-3">
+          <div
+            className={`w-10 h-10 rounded-2xl bg-gradient-to-tr ${getAvatarGradient(
+              u?.name || "User"
+            )} flex items-center justify-center text-sm font-black text-white uppercase shadow-md flex-shrink-0`}
           >
-            <X className="w-5 h-5" />
-          </button>
+            {getInitials(u?.name || "U")}
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <h2 id="employee-detail-modal-title" className="text-base font-bold text-gray-900">
+                {u?.name || "Employee Profile"}
+              </h2>
+              <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-600 border border-cyan-500/30">
+                {u?.hrProfile?.employeeId || "EMP-" + (userId?.slice(0, 5).toUpperCase() || "")}
+              </span>
+              <span
+                className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                  (u?.hrProfile?.status || (u?.isActive ? "ACTIVE" : "INACTIVE")) === "ACTIVE"
+                    ? "bg-emerald-500/15 text-emerald-500"
+                    : "bg-amber-500/15 text-amber-500"
+                }`}
+              >
+                {u?.hrProfile?.status || (u?.isActive ? "ACTIVE" : "INACTIVE")}
+              </span>
+            </div>
+            <p className="text-xs text-gray-500">
+              {u?.jobTitle || "Employee"} • {u?.department || "General"} • {u?.email}
+            </p>
+          </div>
         </div>
 
-        {/* Toast Alert */}
-        {toastMsg && (
-          <div
-            className={`px-6 py-2 text-xs font-semibold text-white flex items-center gap-2 ${
-              toastMsg.type === "success" ? "bg-emerald-600" : "bg-rose-600"
-            }`}
-          >
-            {toastMsg.type === "success" ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
-            <span>{toastMsg.text}</span>
-          </div>
-        )}
+        <button
+          onClick={onClose}
+          className="p-1.5 rounded-xl hover:bg-gray-200 text-gray-500 hover:text-gray-900 transition-colors"
+        >
+          <X className="w-5 h-5" />
+        </button>
+      </div>
 
-        {/* Tabs Bar */}
-        <div className="flex border-b border-gray-200 px-6 bg-white overflow-x-auto text-xs font-bold">
+      {/* Toast Alert */}
+      {toastMsg && (
+        <div
+          className={`shrink-0 px-6 py-2 text-xs font-semibold text-white flex items-center gap-2 ${
+            toastMsg.type === "success" ? "bg-emerald-600" : "bg-rose-600"
+          }`}
+        >
+          {toastMsg.type === "success" ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
+          <span>{toastMsg.text}</span>
+        </div>
+      )}
+
+      {/* Tabs Bar */}
+      <div className="shrink-0 flex border-b border-gray-200 px-6 bg-white overflow-x-auto text-xs font-bold">
           <button
             onClick={() => setActiveTab("profile")}
             className={`py-3 px-3.5 border-b-2 transition-all cursor-pointer whitespace-nowrap ${
@@ -306,7 +312,7 @@ export function EmployeeDetailModal({
         </div>
 
         {/* Modal Body */}
-        <div className="flex-1 overflow-y-auto p-6">
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-6">
           {loading ? (
             <div className="py-20 flex flex-col items-center justify-center gap-3 text-xs text-gray-500">
               <div className="w-6 h-6 border-2 border-cyan-500 border-t-transparent rounded-full animate-spin" />
@@ -782,8 +788,7 @@ export function EmployeeDetailModal({
               )}
             </>
           )}
-        </div>
       </div>
-    </div>
+    </ModalShell>
   );
 }

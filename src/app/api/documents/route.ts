@@ -2,9 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getCurrentUserFromRequest } from "@/lib/auth";
 import { isSuperAdmin, isManager, isTeamLead } from "@/lib/permissions";
-import { uploadFileToStorage } from "@/lib/storage";
+import { uploadFileToStorage, inferMimeType } from "@/lib/storage";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 // Department normalizer helper
 function normalizeDepartment(dept?: string | null): string {
@@ -147,7 +148,14 @@ export async function POST(request: NextRequest) {
       ...formData.getAll("file"),
     ] as (File | null)[];
 
-    const files = rawFiles.filter((f): f is File => f !== null && typeof f === "object" && typeof f.name === "string" && f.size > 0);
+    const files = rawFiles.filter(
+      (f): f is File =>
+        f !== null &&
+        typeof f === "object" &&
+        typeof f.name === "string" &&
+        f.name.trim().length > 0 &&
+        typeof (f as any).arrayBuffer === "function"
+    );
 
     if (files.length === 0 || !title || !department) {
       return NextResponse.json(
@@ -161,10 +169,12 @@ export async function POST(request: NextRequest) {
         const arrayBuffer = await file.arrayBuffer();
         const buffer = Buffer.from(arrayBuffer);
 
+        const resolvedMime = inferMimeType(file.name, file.type);
+
         const uploaded = await uploadFileToStorage(
           buffer,
           file.name,
-          file.type || "application/octet-stream",
+          resolvedMime,
           `documents/${department.toLowerCase()}/${category.toLowerCase()}`
         );
 
@@ -185,7 +195,7 @@ export async function POST(request: NextRequest) {
             fileUrl: uploaded.fileUrl,
             storagePath: uploaded.storagePath,
             fileSize: uploaded.fileSize || file.size,
-            fileType: file.type || "application/octet-stream",
+            fileType: uploaded.fileType || resolvedMime,
             version: version.trim(),
             status: status.trim().toUpperCase(),
             sortOrder: sortOrder + idx,
@@ -199,9 +209,9 @@ export async function POST(request: NextRequest) {
           },
         });
 
-        // Record audit log
-        try {
-          await prisma.auditLog.create({
+        // Record audit log in background so document upload responds immediately
+        void prisma.auditLog
+          .create({
             data: {
               userId: currentUser.id,
               action: "DOCUMENT_UPLOADED",
@@ -216,10 +226,10 @@ export async function POST(request: NextRequest) {
                 fileName: doc.fileName,
               }),
             },
+          })
+          .catch((auditErr) => {
+            console.warn("Audit log notice:", auditErr);
           });
-        } catch (auditErr) {
-          console.warn("Audit log notice:", auditErr);
-        }
 
         return doc;
       })

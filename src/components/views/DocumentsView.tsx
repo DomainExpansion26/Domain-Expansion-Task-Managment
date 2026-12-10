@@ -45,7 +45,9 @@ import {
 } from "lucide-react";
 import { DocumentUploadModal } from "@/components/modals/DocumentUploadModal";
 import { DocumentViewerModal } from "@/components/modals/DocumentViewerModal";
-import { formatDate, getInitials, getAvatarGradient } from "@/lib/utils";
+import { ConfirmActionModal } from "@/components/modals/ConfirmActionModal";
+import { ModalShell } from "@/components/modals/ModalShell";
+import { formatDate, getInitials, getAvatarGradient, parseApiResponse } from "@/lib/utils";
 import { isSuperAdmin, isManager, isTeamLead } from "@/lib/permissions";
 
 interface DocumentsViewProps {
@@ -142,6 +144,8 @@ export function DocumentsView({ currentUser, onRefreshData }: DocumentsViewProps
   // Modals & View States
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [viewingDoc, setViewingDoc] = useState<any | null>(null);
+  const [pendingDeleteDoc, setPendingDeleteDoc] = useState<{ id: string; title: string } | null>(null);
+  const [isDeletingDoc, setIsDeletingDoc] = useState(false);
 
   // New Category / Phase creation modal states (Super Admin only)
   const [isNewCategoryModalOpen, setIsNewCategoryModalOpen] = useState(false);
@@ -156,8 +160,8 @@ export function DocumentsView({ currentUser, onRefreshData }: DocumentsViewProps
   const [newPhaseTitle, setNewPhaseTitle] = useState("");
 
   // Fetch Documents
-  const fetchDocuments = async () => {
-    setLoading(true);
+  const fetchDocuments = async (silent = false) => {
+    if (!silent) setLoading(true);
     setErrorMsg("");
     try {
       let url = `/api/documents?`;
@@ -179,8 +183,20 @@ export function DocumentsView({ currentUser, onRefreshData }: DocumentsViewProps
     } catch (err: any) {
       setErrorMsg(err.message || "Failed to fetch documents");
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
+  };
+
+  const handleDocumentUploaded = (created?: any) => {
+    const newDocs = Array.isArray(created) ? created : created ? [created] : [];
+    if (newDocs.length > 0) {
+      setDocuments((prev) => {
+        const existingIds = new Set(prev.map((d) => d.id));
+        const uniqueNew = newDocs.filter((d) => d && !existingIds.has(d.id));
+        return [...uniqueNew, ...prev];
+      });
+    }
+    void fetchDocuments(true);
   };
 
   useEffect(() => {
@@ -188,20 +204,35 @@ export function DocumentsView({ currentUser, onRefreshData }: DocumentsViewProps
   }, [selectedDept, selectedCategory, selectedPhase, searchQuery, statusFilter]);
 
   // Handle Delete Document
-  const handleDelete = async (docId: string, docTitle: string, e: React.MouseEvent) => {
+  const handleDelete = (docId: string, docTitle: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!confirm(`Are you sure you want to permanently delete "${docTitle}" from the vault?`)) return;
+    setErrorMsg("");
+    setPendingDeleteDoc({ id: docId, title: docTitle });
+  };
+
+  const confirmDeleteDoc = async () => {
+    if (!pendingDeleteDoc || isDeletingDoc) return;
+    const { id: docId } = pendingDeleteDoc;
+    setIsDeletingDoc(true);
+    setErrorMsg("");
 
     try {
       const res = await fetch(`/api/documents/${docId}`, { method: "DELETE" });
-      const json = await res.json();
-      if (json.success) {
-        fetchDocuments();
+      const json = await parseApiResponse(res);
+      if (res.ok && json.success) {
+        setDocuments((prev) => prev.filter((d) => d.id !== docId));
+        setPendingDeleteDoc(null);
+        void fetchDocuments(true);
       } else {
-        alert(json.error?.message || "Failed to delete document");
+        setErrorMsg(json.error?.message || "Failed to delete document");
+        setPendingDeleteDoc(null);
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
+      setErrorMsg(err?.message || "Failed to delete document");
+      setPendingDeleteDoc(null);
+    } finally {
+      setIsDeletingDoc(false);
     }
   };
 
@@ -774,7 +805,7 @@ export function DocumentsView({ currentUser, onRefreshData }: DocumentsViewProps
         <DocumentUploadModal
           isOpen={isUploadOpen}
           onClose={() => setIsUploadOpen(false)}
-          onUploaded={fetchDocuments}
+          onUploaded={handleDocumentUploaded}
           initialDepartment={selectedDept === "ALL_DEPTS" ? (currentUser?.department?.toUpperCase()?.includes("UI") ? "UI_UX" : "DEVELOPMENT") : selectedDept}
           initialCategory={selectedCategory === "ALL_CATEGORIES" ? "General" : selectedCategory}
           initialPhase={selectedPhase === "ALL_PHASES" ? 1 : parseInt(selectedPhase) || 1}
@@ -792,145 +823,169 @@ export function DocumentsView({ currentUser, onRefreshData }: DocumentsViewProps
       )}
 
       {/* New Category Modal (Super Admin Only) */}
-      {isNewCategoryModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-md animate-fade-in text-slate-700">
-          <div className="relative w-full max-w-md bg-white border border-slate-200 rounded-3xl p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-              <h3 className="text-sm font-bold text-white">Create Documentation Category / Team</h3>
-              <button onClick={() => setIsNewCategoryModalOpen(false)} className="text-slate-500 hover:text-slate-900">
-                <X className="w-4 h-4" />
-              </button>
+      <ModalShell
+        isOpen={isNewCategoryModalOpen}
+        onClose={() => setIsNewCategoryModalOpen(false)}
+        titleId="new-category-modal-title"
+        maxWidthClass="max-w-md"
+        roundedClass="rounded-3xl"
+      >
+        <div className="shrink-0 flex items-center justify-between px-6 pt-5 pb-3 border-b border-slate-200 bg-slate-50/70">
+          <h3 id="new-category-modal-title" className="text-sm font-bold text-slate-900">
+            Create Documentation Category / Team
+          </h3>
+          <button onClick={() => setIsNewCategoryModalOpen(false)} className="text-slate-500 hover:text-slate-900">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <form onSubmit={handleCreateCategory} className="flex flex-col flex-1 min-h-0 overflow-hidden text-xs text-slate-700">
+          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-6 space-y-4">
+            <div>
+              <label className="block text-slate-700 font-semibold mb-1">Department</label>
+              <select
+                value={newCatDept}
+                onChange={(e) => setNewCatDept(e.target.value)}
+                className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-none"
+              >
+                {DEPARTMENTS.filter((d) => d.id !== "ALL_DEPTS").map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.label}
+                  </option>
+                ))}
+              </select>
             </div>
 
-            <form onSubmit={handleCreateCategory} className="space-y-4 text-xs">
-              <div>
-                <label className="block text-slate-700 font-semibold mb-1">Department</label>
-                <select
-                  value={newCatDept}
-                  onChange={(e) => setNewCatDept(e.target.value)}
-                  className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-white focus:outline-none"
-                >
-                  {DEPARTMENTS.filter((d) => d.id !== "ALL_DEPTS").map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
+            <div>
+              <label className="block text-slate-700 font-semibold mb-1">Category / Team Name</label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. Microservices, AI Copilot, Store Deployment"
+                value={newCatName}
+                onChange={(e) => setNewCatName(e.target.value)}
+                className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-slate-900 focus:outline-none"
+              />
+            </div>
 
-              <div>
-                <label className="block text-slate-700 font-semibold mb-1">Category / Team Name</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Microservices, AI Copilot, Store Deployment"
-                  value={newCatName}
-                  onChange={(e) => setNewCatName(e.target.value)}
-                  className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-white focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-700 font-semibold mb-1">Description (Optional)</label>
-                <input
-                  type="text"
-                  placeholder="Brief summary of category documentation..."
-                  value={newCatDesc}
-                  onChange={(e) => setNewCatDesc(e.target.value)}
-                  className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-white focus:outline-none"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setIsNewCategoryModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-white text-slate-500 hover:text-slate-900"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 rounded-xl bg-[#FF6200] hover:bg-[#FF8C42] text-white font-bold"
-                >
-                  Create Category
-                </button>
-              </div>
-            </form>
+            <div>
+              <label className="block text-slate-700 font-semibold mb-1">Description (Optional)</label>
+              <input
+                type="text"
+                placeholder="Brief summary of category documentation..."
+                value={newCatDesc}
+                onChange={(e) => setNewCatDesc(e.target.value)}
+                className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-slate-900 focus:outline-none"
+              />
+            </div>
           </div>
-        </div>
-      )}
+
+          <div className="shrink-0 flex justify-end gap-2 px-6 py-3.5 border-t border-slate-200 bg-slate-50">
+            <button
+              type="button"
+              onClick={() => setIsNewCategoryModalOpen(false)}
+              className="px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-500 hover:text-slate-900"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="px-5 py-2 rounded-xl bg-[#FF6200] hover:bg-[#FF8C42] text-white font-bold"
+            >
+              Create Category
+            </button>
+          </div>
+        </form>
+      </ModalShell>
 
       {/* New Phase Modal (Super Admin Only - Unbounded Phases) */}
-      {isNewPhaseModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-md animate-fade-in text-slate-700">
-          <div className="relative w-full max-w-md bg-white border border-slate-200 rounded-3xl p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-              <h3 className="text-sm font-bold text-white">Create Documentation Phase Milestone</h3>
-              <button onClick={() => setIsNewPhaseModalOpen(false)} className="text-slate-500 hover:text-slate-900">
-                <X className="w-4 h-4" />
-              </button>
+      <ModalShell
+        isOpen={isNewPhaseModalOpen}
+        onClose={() => setIsNewPhaseModalOpen(false)}
+        titleId="new-phase-modal-title"
+        maxWidthClass="max-w-md"
+        roundedClass="rounded-3xl"
+      >
+        <div className="shrink-0 flex items-center justify-between px-6 pt-5 pb-3 border-b border-slate-200 bg-slate-50/70">
+          <h3 id="new-phase-modal-title" className="text-sm font-bold text-slate-900">
+            Create Documentation Phase Milestone
+          </h3>
+          <button onClick={() => setIsNewPhaseModalOpen(false)} className="text-slate-500 hover:text-slate-900">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <form onSubmit={handleCreatePhase} className="flex flex-col flex-1 min-h-0 overflow-hidden text-xs text-slate-700">
+          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-6 space-y-4">
+            <div>
+              <label className="block text-slate-700 font-semibold mb-1">Department</label>
+              <select
+                value={newPhaseDept}
+                onChange={(e) => setNewPhaseDept(e.target.value)}
+                className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-none"
+              >
+                {DEPARTMENTS.filter((d) => d.id !== "ALL_DEPTS").map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.label}
+                  </option>
+                ))}
+              </select>
             </div>
 
-            <form onSubmit={handleCreatePhase} className="space-y-4 text-xs">
-              <div>
-                <label className="block text-slate-700 font-semibold mb-1">Department</label>
-                <select
-                  value={newPhaseDept}
-                  onChange={(e) => setNewPhaseDept(e.target.value)}
-                  className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-white focus:outline-none"
-                >
-                  {DEPARTMENTS.filter((d) => d.id !== "ALL_DEPTS").map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
+            <div>
+              <label className="block text-slate-700 font-semibold mb-1">Phase Number (Unbounded)</label>
+              <input
+                type="number"
+                min="1"
+                required
+                value={newPhaseNum}
+                onChange={(e) => setNewPhaseNum(parseInt(e.target.value) || 1)}
+                className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-slate-900 font-mono font-bold focus:outline-none"
+              />
+            </div>
 
-              <div>
-                <label className="block text-slate-700 font-semibold mb-1">Phase Number (Unbounded)</label>
-                <input
-                  type="number"
-                  min="1"
-                  required
-                  value={newPhaseNum}
-                  onChange={(e) => setNewPhaseNum(parseInt(e.target.value) || 1)}
-                  className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-white font-mono font-bold focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-700 font-semibold mb-1">Phase Milestone Title</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Phase 7: Real-Time WebSockets & Scalability"
-                  value={newPhaseTitle}
-                  onChange={(e) => setNewPhaseTitle(e.target.value)}
-                  className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-white focus:outline-none"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setIsNewPhaseModalOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-white text-slate-500 hover:text-slate-900"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 rounded-xl bg-[#FF6200] hover:bg-[#FF8C42] text-white font-bold"
-                >
-                  Create Phase
-                </button>
-              </div>
-            </form>
+            <div>
+              <label className="block text-slate-700 font-semibold mb-1">Phase Milestone Title</label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. Phase 7: Real-Time WebSockets & Scalability"
+                value={newPhaseTitle}
+                onChange={(e) => setNewPhaseTitle(e.target.value)}
+                className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-slate-900 focus:outline-none"
+              />
+            </div>
           </div>
-        </div>
-      )}
+
+          <div className="shrink-0 flex justify-end gap-2 px-6 py-3.5 border-t border-slate-200 bg-slate-50">
+            <button
+              type="button"
+              onClick={() => setIsNewPhaseModalOpen(false)}
+              className="px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-500 hover:text-slate-900"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="px-5 py-2 rounded-xl bg-[#FF6200] hover:bg-[#FF8C42] text-white font-bold"
+            >
+              Create Phase
+            </button>
+          </div>
+        </form>
+      </ModalShell>
+
+      <ConfirmActionModal
+        isOpen={Boolean(pendingDeleteDoc)}
+        title="Delete Document"
+        message={`Are you sure you want to permanently delete "${pendingDeleteDoc?.title || ""}" from the vault?`}
+        confirmLabel="Delete Document"
+        loading={isDeletingDoc}
+        onConfirm={confirmDeleteDoc}
+        onClose={() => {
+          if (!isDeletingDoc) setPendingDeleteDoc(null);
+        }}
+      />
     </div>
   );
 }

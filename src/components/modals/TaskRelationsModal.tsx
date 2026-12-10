@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { ModalShell } from "@/components/modals/ModalShell";
 import {
   Network,
   X,
@@ -111,26 +112,34 @@ export function TaskRelationsModal({
   const otherRelations = relationsData?.relatedTasks?.filter((r: any) => r.type !== "DUPLICATES" && r.type !== "DUPLICATE") || [];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fade-in">
-      <div className="relative w-full max-w-2xl bg-white border border-slate-200 rounded-2xl shadow-2xl flex flex-col max-h-[85vh] overflow-hidden text-slate-800">
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-[#FF6200]/10 text-[#FF6200] border border-[#FF6200]/20">
-              <Network className="w-4 h-4" />
-            </div>
-            <div>
-              <h2 className="text-sm font-bold text-slate-900">Task Relations & Lineage</h2>
-              <p className="text-[11px] text-slate-500">Parent, children, duplicates, and QA bugs for {taskKey}</p>
-            </div>
+    <ModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      titleId="task-relations-modal-title"
+      maxWidthClass="max-w-2xl"
+      roundedClass="rounded-2xl"
+      className="max-h-[85vh] supports-[height:100dvh]:max-h-[85dvh]"
+    >
+      {/* Header */}
+      <div className="shrink-0 flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
+        <div className="flex items-center gap-2.5">
+          <div className="p-2 rounded-xl bg-[#FF6200]/10 text-[#FF6200] border border-[#FF6200]/20">
+            <Network className="w-4 h-4" />
           </div>
-          <button onClick={onClose} className="p-1 rounded-lg hover:bg-slate-200 text-slate-400 hover:text-slate-700 transition-colors">
-            <X className="w-4 h-4" />
-          </button>
+          <div>
+            <h2 id="task-relations-modal-title" className="text-sm font-bold text-slate-900">
+              Task Relations & Lineage
+            </h2>
+            <p className="text-[11px] text-slate-500">Parent, children, duplicates, and QA bugs for {taskKey}</p>
+          </div>
         </div>
+        <button onClick={onClose} className="p-1 rounded-lg hover:bg-slate-200 text-slate-400 hover:text-slate-700 transition-colors">
+          <X className="w-4 h-4" />
+        </button>
+      </div>
 
-        {/* Content */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-5 text-xs">
+      {/* Content */}
+      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-6 space-y-5 text-xs">
           {loading ? (
             <div className="py-12 flex flex-col items-center justify-center gap-2 text-slate-500">
               <Loader2 className="w-5 h-5 animate-spin text-[#FF6200]" />
@@ -381,16 +390,15 @@ export function TaskRelationsModal({
           )}
         </div>
 
-        <div className="px-6 py-3 border-t border-slate-200 bg-slate-50 flex justify-end">
-          <button
-            onClick={onClose}
-            className="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-xs font-semibold text-slate-700 transition-colors"
-          >
-            Close
-          </button>
-        </div>
+      <div className="shrink-0 px-6 py-3 border-t border-slate-200 bg-slate-50 flex justify-end">
+        <button
+          onClick={onClose}
+          className="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-xs font-semibold text-slate-700 transition-colors"
+        >
+          Close
+        </button>
       </div>
-    </div>
+    </ModalShell>
   );
 }
 

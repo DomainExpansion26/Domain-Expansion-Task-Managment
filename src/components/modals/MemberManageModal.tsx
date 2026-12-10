@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { ModalShell } from "@/components/modals/ModalShell";
 import { X, Shield, Key, UserCheck, AlertCircle, Building2, Briefcase, Trash2, Eye, EyeOff, Calendar, FileCheck, FolderPlus } from "lucide-react";
 
 interface MemberManageModalProps {
@@ -123,31 +124,38 @@ export function MemberManageModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in text-slate-800">
-      <div className="relative w-full max-w-2xl max-h-[92vh] bg-white border border-slate-200 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-orange-100 text-[#FF6200] border border-orange-200">
-              <Shield className="w-4 h-4" />
-            </div>
-            <div>
-              <h2 className="text-sm font-bold text-slate-900">Super Admin — Manage Member Profile</h2>
-              <p className="text-[11px] text-slate-500">
-                Full administrative control: role, manager, lead, status, joining date & password reset
-              </p>
-            </div>
+    <ModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      titleId="member-manage-modal-title"
+      maxWidthClass="max-w-2xl"
+      roundedClass="rounded-2xl"
+    >
+      {/* Header */}
+      <div className="shrink-0 flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
+        <div className="flex items-center gap-2.5">
+          <div className="p-2 rounded-xl bg-orange-100 text-[#FF6200] border border-orange-200">
+            <Shield className="w-4 h-4" />
           </div>
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-slate-200 text-slate-400 hover:text-slate-700 transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <div>
+            <h2 id="member-manage-modal-title" className="text-sm font-bold text-slate-900">
+              Super Admin — Manage Member Profile
+            </h2>
+            <p className="text-[11px] text-slate-500">
+              Full administrative control: role, manager, lead, status, joining date & password reset
+            </p>
+          </div>
         </div>
+        <button
+          onClick={onClose}
+          className="p-1.5 rounded-lg hover:bg-slate-200 text-slate-400 hover:text-slate-700 transition-colors"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
 
-        {/* Content */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-5 text-xs">
+      {/* Content */}
+      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-6 space-y-5 text-xs">
           {error && (
             <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 flex items-center gap-2">
               <AlertCircle className="w-4 h-4 flex-shrink-0" />
@@ -389,30 +397,29 @@ export function MemberManageModal({
           </div>
         </div>
 
-        {/* Footer */}
-        <div className="px-6 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
-          {onDeleteMember && member.role !== "SUPER_ADMIN" ? (
-            <button
-              onClick={() => {
-                onDeleteMember(member.id, member.name);
-                onClose();
-              }}
-              className="text-xs text-red-600 hover:text-red-700 font-semibold flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 border border-red-200 transition-colors cursor-pointer"
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-              <span>Deactivate / Remove Member</span>
-            </button>
-          ) : (
-            <div />
-          )}
+      {/* Footer */}
+      <div className="shrink-0 px-6 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
+        {onDeleteMember && member.role !== "SUPER_ADMIN" ? (
           <button
-            onClick={onClose}
-            className="px-4 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold cursor-pointer"
+            onClick={() => {
+              onDeleteMember(member.id, member.name);
+              onClose();
+            }}
+            className="text-xs text-red-600 hover:text-red-700 font-semibold flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 border border-red-200 transition-colors cursor-pointer"
           >
-            Close
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>Deactivate / Remove Member</span>
           </button>
-        </div>
+        ) : (
+          <div />
+        )}
+        <button
+          onClick={onClose}
+          className="px-4 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold cursor-pointer"
+        >
+          Close
+        </button>
       </div>
-    </div>
+    </ModalShell>
   );
 }

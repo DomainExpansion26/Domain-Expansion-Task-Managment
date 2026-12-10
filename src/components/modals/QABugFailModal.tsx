@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { X, XCircle, AlertTriangle, MessageSquare, Send, ShieldAlert } from "lucide-react";
+import { ModalShell } from "@/components/modals/ModalShell";
 
 interface QABugFailModalProps {
   isOpen: boolean;
@@ -55,31 +56,42 @@ export function QABugFailModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fade-in">
-      <div className="relative w-full max-w-lg bg-white border border-red-200 rounded-2xl shadow-2xl overflow-hidden flex flex-col text-slate-800">
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-red-100 bg-red-50/50">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-red-100 border border-red-200 text-red-600">
-              <XCircle className="w-5 h-5" />
-            </div>
-            <div>
-              <span className="text-[10px] font-mono font-bold text-red-600 uppercase tracking-widest">
-                QA Verification Failed
-              </span>
-              <h2 className="text-base font-bold text-slate-900">{bugKey} &bull; Fail Defect Test</h2>
-            </div>
+    <ModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      titleId="qa-bug-fail-title"
+      maxWidthClass="max-w-lg"
+      roundedClass="rounded-2xl"
+      className="border-red-200 text-slate-800"
+    >
+      {/* Header */}
+      <div className="shrink-0 flex items-center justify-between gap-3 px-4 sm:px-6 py-4 border-b border-red-100 bg-red-50/50">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="p-2 rounded-xl bg-red-100 border border-red-200 text-red-600 shrink-0">
+            <XCircle className="w-5 h-5" />
           </div>
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <div className="min-w-0">
+            <span className="text-[10px] font-mono font-bold text-red-600 uppercase tracking-widest">
+              QA Verification Failed
+            </span>
+            <h2 id="qa-bug-fail-title" className="text-base font-bold text-slate-900 truncate">
+              {bugKey} &bull; Fail Defect Test
+            </h2>
+          </div>
         </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close modal"
+          className="shrink-0 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
 
-        {/* Body */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+      {/* Body + Footer */}
+      <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0 overflow-hidden">
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain p-4 sm:p-6 space-y-4">
           {error && (
             <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 flex-shrink-0" />
@@ -141,26 +153,27 @@ export function QABugFailModal({
             </span>
           </div>
 
-          {/* Footer Actions */}
-          <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="flex items-center gap-2 px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-sm shadow-red-600/20 disabled:opacity-50"
-            >
-              <XCircle className="w-4 h-4" />
-              <span>{submitting ? "Submitting..." : "Submit QA Failure"}</span>
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        </div>
+
+        {/* Footer Actions */}
+        <div className="shrink-0 px-4 sm:px-6 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-3">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={submitting}
+            className="flex items-center gap-2 px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-sm shadow-red-600/20 disabled:opacity-50 cursor-pointer"
+          >
+            <XCircle className="w-4 h-4" />
+            <span>{submitting ? "Submitting..." : "Submit QA Failure"}</span>
+          </button>
+        </div>
+      </form>
+    </ModalShell>
   );
 }

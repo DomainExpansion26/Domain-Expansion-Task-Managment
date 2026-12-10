@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { Search, X, FolderKanban, CheckSquare, Users, ArrowRight } from "lucide-react";
 import { getPriorityColor, getStatusColor, getInitials, getAvatarGradient } from "@/lib/utils";
 
@@ -21,9 +22,21 @@ export function CommandPalette({ isOpen, onClose, onSelectTask, onSelectProject 
   const [loading, setLoading] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   useEffect(() => {
     if (isOpen) {
-      setTimeout(() => inputRef.current?.focus(), 50);
+      const prevOverflow = document.body.style.overflow;
+      document.body.style.overflow = "hidden";
+      const t = setTimeout(() => inputRef.current?.focus(), 50);
+      return () => {
+        clearTimeout(t);
+        document.body.style.overflow = prevOverflow;
+      };
     } else {
       setQuery("");
       setResults({ tasks: [], projects: [], users: [] });
@@ -54,13 +67,13 @@ export function CommandPalette({ isOpen, onClose, onSelectTask, onSelectProject 
     return () => clearTimeout(timer);
   }, [query]);
 
-  if (!isOpen) return null;
+  if (!isOpen || !mounted) return null;
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-24 bg-slate-900/50 backdrop-blur-sm animate-fade-in text-slate-800">
-      <div className="relative w-full max-w-2xl bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden">
+  return createPortal(
+    <div className="fixed inset-0 z-[70] flex items-start justify-center p-4 pt-16 sm:pt-24 bg-slate-900/50 backdrop-blur-sm overflow-hidden overscroll-none text-slate-800">
+      <div className="relative w-full max-w-2xl max-h-[85vh] supports-[height:100dvh]:max-h-[85dvh] bg-white border border-slate-200 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
         {/* Search Input Bar */}
-        <div className="flex items-center gap-3 px-5 py-4 border-b border-slate-100 bg-slate-50/70">
+        <div className="shrink-0 flex items-center gap-3 px-5 py-4 border-b border-slate-100 bg-slate-50/70">
           <Search className="w-5 h-5 text-[#FF6200]" />
           <input
             ref={inputRef}
@@ -84,7 +97,7 @@ export function CommandPalette({ isOpen, onClose, onSelectTask, onSelectProject 
         </div>
 
         {/* Search Results */}
-        <div className="max-h-96 overflow-y-auto p-3 space-y-4">
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-3 space-y-4">
           {loading && (
             <div className="py-8 text-center text-xs text-slate-400">Searching repository...</div>
           )}
@@ -217,6 +230,7 @@ export function CommandPalette({ isOpen, onClose, onSelectTask, onSelectProject 
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

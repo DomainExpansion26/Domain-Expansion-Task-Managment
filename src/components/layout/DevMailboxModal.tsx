@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { ModalShell } from "@/components/modals/ModalShell";
 import { X, Mail, RefreshCw, Send, CheckCircle2, Calendar } from "lucide-react";
 import { formatDateTime } from "@/lib/utils";
 
@@ -41,44 +42,52 @@ export function DevMailboxModal({ isOpen, onClose }: DevMailboxModalProps) {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-6 bg-slate-900/40 backdrop-blur-md animate-fade-in">
-      <div className="relative w-full max-w-5xl h-[85vh] bg-slate-50 border border-slate-200 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
-          <div className="flex items-center gap-3">
-            <div className="p-2 rounded-lg bg-[#FF6200]/20 text-[#FF8C42] border border-[#FF6200]/30">
-              <Mail className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-sm font-bold text-white">Transactional Email Log & Dev Mailbox</h2>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                  Live Dispatch Stream
-                </span>
-              </div>
-              <p className="text-xs text-slate-500">
-                Inspect real-time HTML transactional emails dispatched by Domain Expansion
-              </p>
-            </div>
+    <ModalShell
+      isOpen={isOpen}
+      onClose={onClose}
+      titleId="dev-mailbox-modal-title"
+      maxWidthClass="max-w-5xl"
+      roundedClass="rounded-2xl"
+      className="h-[85vh] supports-[height:100dvh]:h-[85dvh] bg-slate-50"
+    >
+      {/* Header */}
+      <div className="shrink-0 flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
+        <div className="flex items-center gap-3">
+          <div className="p-2 rounded-lg bg-[#FF6200]/20 text-[#FF8C42] border border-[#FF6200]/30">
+            <Mail className="w-5 h-5" />
           </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={fetchEmails}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#252525] border border-slate-200 text-xs text-slate-700 hover:text-slate-900 transition-colors"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
-              <span>Refresh</span>
-            </button>
-            <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-900">
-              <X className="w-5 h-5" />
-            </button>
+          <div>
+            <div className="flex items-center gap-2">
+              <h2 id="dev-mailbox-modal-title" className="text-sm font-bold text-white">
+                Transactional Email Log & Dev Mailbox
+              </h2>
+              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                Live Dispatch Stream
+              </span>
+            </div>
+            <p className="text-xs text-slate-500">
+              Inspect real-time HTML transactional emails dispatched by Domain Expansion
+            </p>
           </div>
         </div>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={fetchEmails}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#252525] border border-slate-200 text-xs text-slate-700 hover:text-slate-900 transition-colors"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+            <span>Refresh</span>
+          </button>
+          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-900">
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+      </div>
 
-        {/* Body Split */}
-        <div className="flex-1 flex overflow-hidden">
-          {/* Left Email List */}
-          <div className="w-80 border-r border-slate-200 overflow-y-auto bg-slate-50/50 divide-y divide-[#2E2E2E]/60">
+      {/* Body Split */}
+      <div className="flex-1 min-h-0 flex overflow-hidden">
+        {/* Left Email List */}
+        <div className="w-80 min-h-0 border-r border-slate-200 overflow-y-auto bg-slate-50/50 divide-y divide-[#2E2E2E]/60">
             {emails.length === 0 ? (
               <div className="p-8 text-center text-xs text-slate-500">No sent emails yet.</div>
             ) : (
@@ -113,11 +122,11 @@ export function DevMailboxModal({ isOpen, onClose }: DevMailboxModalProps) {
           </div>
 
           {/* Right HTML Preview */}
-          <div className="flex-1 flex flex-col overflow-hidden bg-slate-50">
+          <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-slate-50">
             {selectedEmail ? (
-              <div className="flex-1 flex flex-col overflow-hidden">
+              <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
                 {/* Meta details bar */}
-                <div className="px-6 py-3 border-b border-slate-200 bg-slate-50 text-xs flex items-center justify-between">
+                <div className="shrink-0 px-6 py-3 border-b border-slate-200 bg-slate-50 text-xs flex items-center justify-between">
                   <div>
                     <div>
                       <span className="text-slate-500">To: </span>
@@ -135,7 +144,7 @@ export function DevMailboxModal({ isOpen, onClose }: DevMailboxModalProps) {
                 </div>
 
                 {/* Rendered HTML iframe */}
-                <div className="flex-1 p-4 overflow-auto">
+                <div className="flex-1 min-h-0 p-4 overflow-auto">
                   <iframe
                     title="Email Preview"
                     srcDoc={selectedEmail.htmlBody}
@@ -150,7 +159,6 @@ export function DevMailboxModal({ isOpen, onClose }: DevMailboxModalProps) {
             )}
           </div>
         </div>
-      </div>
-    </div>
+    </ModalShell>
   );
 }
