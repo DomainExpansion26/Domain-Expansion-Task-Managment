@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma, withDbRetry } from "@/lib/prisma";
 import { getCurrentUserFromRequest } from "@/lib/auth";
-import { ROLE_PERMISSIONS, normalizeRole, normalizeProjectRole } from "@/lib/permissions";
+import { ROLE_PERMISSIONS, normalizeRole, normalizeProjectRole, getEffectivePermissions, hasEffectivePermission } from "@/lib/permissions";
 
 export async function GET(request: NextRequest) {
   try {
@@ -14,12 +14,14 @@ export async function GET(request: NextRequest) {
     }
 
     const normalizedRole = normalizeRole(currentUser.role);
-    const permissions = ROLE_PERMISSIONS[normalizedRole] || [];
+    const permissions = getEffectivePermissions(currentUser);
     const isSuper = currentUser.role === "SUPER_ADMIN";
+    const canSeeAllTasks = isSuper || hasEffectivePermission(currentUser, "admin.tasks.manage");
+    const canSeeAllProjects = isSuper || hasEffectivePermission(currentUser, "admin.projects.manage");
 
-    // Task query filter: superadmins see all tasks; others see tasks they lead, manage, report, assigned to, or their team members
+    // Task query filter: superadmins (and delegated admins with admin.tasks.manage) see all tasks
     const taskWhere: any = {};
-    if (!isSuper) {
+    if (!canSeeAllTasks) {
       taskWhere.OR = [
         { project: { members: { some: { userId: currentUser.id } } } },
         { project: { leadId: currentUser.id } },
@@ -36,7 +38,7 @@ export async function GET(request: NextRequest) {
 
     // Projects query filter
     const projectWhere: any = {};
-    if (!isSuper) {
+    if (!canSeeAllProjects) {
       projectWhere.OR = [
         { leadId: currentUser.id },
         { managerId: currentUser.id },

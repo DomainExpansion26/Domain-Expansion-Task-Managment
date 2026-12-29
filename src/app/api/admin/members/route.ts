@@ -1,11 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireSuperAdmin, hashPassword } from "@/lib/auth";
-import { normalizeRole } from "@/lib/permissions";
+import { requireAdminAccess, hashPassword } from "@/lib/auth";
+import { normalizeRole, isSuperAdmin, parseAdminPermissions, DEFAULT_ADMIN_PERMISSIONS } from "@/lib/permissions";
 
 export async function GET(request: NextRequest) {
   try {
-    const currentUser = await requireSuperAdmin(request);
+    await requireAdminAccess(undefined, request);
+
+    let adminPermMap = new Map<string, string[]>();
+    try {
+      const permRows = (await prisma.$queryRaw`
+        SELECT id, "adminPermissions" FROM "User"
+      `) as Array<{ id: string; adminPermissions: string | null }>;
+      for (const r of permRows) {
+        adminPermMap.set(r.id, parseAdminPermissions(r.adminPermissions));
+      }
+    } catch {
+      adminPermMap = new Map();
+    }
 
     const members = await prisma.user.findMany({
       select: {
@@ -72,6 +84,7 @@ export async function GET(request: NextRequest) {
       assignedTasksCount: m._count.assignedTasks,
       qaTicketsCount: m._count.qaTicketsAssigned,
       qaBugsCount: m._count.qaBugsAssigned,
+      adminPermissions: adminPermMap.get(m.id) || [],
     }));
 
     return NextResponse.json({
@@ -91,8 +104,16 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const currentUser = await requireSuperAdmin(request);
-    const { name, email, password, role, jobTitle, department, managerId, teamLeadId, employeeId, dateOfBirth, canCreateProject } = await request.json();
+    const currentUser = await requireAdminAccess("admin.members.manage", request);
+    const { name, email, password, role, jobTitle, department, managerId, teamLeadId, employeeId, dateOfBirth, canCreateProject, adminPermissions } = await request.json();
+
+    const targetRole = normalizeRole(role || "MEMBER");
+    if (!isSuperAdmin(currentUser) && (targetRole === "SUPER_ADMIN" || targetRole === "ADMIN" || targetRole === "HR_ADMIN" || adminPermissions)) {
+      return NextResponse.json(
+        { success: false, error: { code: "FORBIDDEN", message: "Only Super Admins can create Admin / Super Admin accounts or grant Admin permissions" } },
+        { status: 403 }
+      );
+    }
 
     if (!name || !email || !password) {
       return NextResponse.json(
@@ -111,7 +132,6 @@ export async function POST(request: NextRequest) {
     }
 
     const passwordHash = await hashPassword(password);
-    const targetRole = normalizeRole(role || "MEMBER");
 
     const userCount = await prisma.user.count();
 
@@ -161,6 +181,21 @@ export async function POST(request: NextRequest) {
       },
     });
 
+    const grantedAdminPerms =
+      targetRole === "ADMIN"
+        ? Array.isArray(adminPermissions) && adminPermissions.length > 0
+          ? adminPermissions
+          : DEFAULT_ADMIN_PERMISSIONS
+        : [];
+
+    if (grantedAdminPerms.length > 0) {
+      try {
+        await prisma.$executeRaw`
+          UPDATE "User" SET "adminPermissions" = ${JSON.stringify(grantedAdminPerms)} WHERE id = ${user.id}
+        `;
+      } catch {}
+    }
+
     // Record audit log
     await prisma.auditLog.create({
       data: {
@@ -174,13 +209,14 @@ export async function POST(request: NextRequest) {
           role: user.role,
           managerId: user.managerId,
           teamLeadId: user.teamLeadId,
+          adminPermissions: grantedAdminPerms,
         }),
       },
     });
 
     return NextResponse.json({
       success: true,
-      data: user,
+      data: { ...user, adminPermissions: grantedAdminPerms },
       message: `Member ${user.name} created successfully with role ${user.role}`,
     });
   } catch (error: any) {

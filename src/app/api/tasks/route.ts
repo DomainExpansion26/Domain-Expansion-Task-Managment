@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma, withDbRetry } from "@/lib/prisma";
 import { getCurrentUserFromRequest } from "@/lib/auth";
-import { hasPermission, isSuperAdmin, isManager, isTeamLead } from "@/lib/permissions";
+import { hasPermission, isSuperAdmin, isManager, isTeamLead, hasEffectivePermission } from "@/lib/permissions";
 import { processAutomations } from "@/lib/automations";
 import { eventHub } from "@/lib/events";
 
@@ -80,8 +80,8 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // Project and Task access scoping: Non-superadmins see tasks for projects they belong to, lead, manage, or tasks assigned to them/their team
-    if (currentUser.role !== "SUPER_ADMIN") {
+    // Project and Task access scoping: Super Admin (and Admins granted admin.tasks.manage) see all tasks; others see assigned/team tasks
+    if (currentUser.role !== "SUPER_ADMIN" && !hasEffectivePermission(currentUser, "admin.tasks.manage")) {
       const accessFilter = {
         OR: [
           { project: { members: { some: { userId: currentUser.id } } } },
@@ -423,7 +423,7 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    // Record activity safely
+    // Record activity & security audit log safely
     try {
       await prisma.activity.create({
         data: {
@@ -432,6 +432,24 @@ export async function POST(request: NextRequest) {
           userId: currentUser.id,
           action: "CREATED",
           description: `${currentUser.name} created ${task.taskKey}: ${task.title}`,
+        },
+      });
+      await prisma.auditLog.create({
+        data: {
+          userId: currentUser.id,
+          action: "TASK_CREATED",
+          entityType: "TASK",
+          entityId: task.id,
+          detailsJson: JSON.stringify({
+            taskKey: task.taskKey,
+            title: task.title,
+            projectId: task.projectId,
+            priority: task.priority,
+            status: task.status,
+            assigneeIds: uniqueAssigneeIds,
+            actorName: currentUser.name,
+            actorRole: currentUser.role,
+          }),
         },
       });
     } catch (e) {

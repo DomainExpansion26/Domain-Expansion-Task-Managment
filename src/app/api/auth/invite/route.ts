@@ -49,10 +49,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Project Manager can invite TEAM_LEAD, MEMBER, QA (not Super Admin)
-    if (isPM && (normalizedTargetRole === "SUPER_ADMIN" || normalizedTargetRole === "HR_ADMIN")) {
+    // Project Manager / Admin can only invite non-SuperAdmin/non-Admin roles (Super Admin grants admin roles)
+    if (!isSuper && (normalizedTargetRole === "SUPER_ADMIN" || normalizedTargetRole === "ADMIN" || normalizedTargetRole === "HR_ADMIN")) {
       return NextResponse.json(
-        { success: false, error: { code: "FORBIDDEN", message: "Project Managers can only invite Team Leads, Members, and QA" } },
+        { success: false, error: { code: "FORBIDDEN", message: "Only authorized Super Admins can grant or invite Admin / Super Admin roles" } },
         { status: 403 }
       );
     }

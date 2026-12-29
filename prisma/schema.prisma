@@ -70,6 +70,7 @@ model User {
   // Account Status & Organization Metadata
   accountStatus    String      @default("ACTIVE") // ACTIVE, PENDING, SUSPENDED, DEACTIVATED
   joiningDate      DateTime?
+  adminPermissions String?     // JSON array of delegated admin permission keys granted by Super Admin
 
   // NDA Compliance & Policies
   ndaAccepted      Boolean     @default(false)

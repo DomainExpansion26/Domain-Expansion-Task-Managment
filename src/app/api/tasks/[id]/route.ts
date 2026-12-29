@@ -35,8 +35,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
             sprints: true,
           },
         },
-        assignees: { include: { user: true } },
-        reporter: { select: { id: true, name: true, email: true, avatarUrl: true, role: true } },
+        assignees: { include: { user: { select: { id: true, name: true, email: true, avatarUrl: true, role: true, managerId: true, teamLeadId: true } } } },
+        reporter: { select: { id: true, name: true, email: true, avatarUrl: true, role: true, managerId: true, teamLeadId: true } },
         sprint: true,
         subtasks: {
           include: { assignee: true },
@@ -107,6 +107,32 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       taskShares = [];
     }
 
+    const canAccessTask =
+      isSuperAdmin(currentUser.role) ||
+      currentUser.role === "ADMIN" ||
+      task.reporterId === currentUser.id ||
+      (task as any).accountableId === currentUser.id ||
+      task.assignees.some(
+        (a) =>
+          a.userId === currentUser.id ||
+          a.user?.managerId === currentUser.id ||
+          a.user?.teamLeadId === currentUser.id
+      ) ||
+      task.reporter?.managerId === currentUser.id ||
+      task.reporter?.teamLeadId === currentUser.id ||
+      task.project?.leadId === currentUser.id ||
+      task.project?.managerId === currentUser.id ||
+      task.project?.teamLeadId === currentUser.id ||
+      task.project?.members?.some((m) => m.userId === currentUser.id) ||
+      taskShares.some((s: any) => s.userId === currentUser.id);
+
+    if (!canAccessTask) {
+      return NextResponse.json(
+        { success: false, error: { code: "FORBIDDEN", message: "You do not have permission to view this task" } },
+        { status: 403 }
+      );
+    }
+
     if ((task as any).accountableId) {
       try {
         accountableUser = await prisma.user.findUnique({
@@ -171,7 +197,12 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       where: { OR: [{ id }, { taskKey: id.toUpperCase() }] },
       include: {
         assignees: { include: { user: true } },
-        project: true,
+        reporter: { select: { id: true, managerId: true, teamLeadId: true } },
+        project: {
+          include: {
+            members: { select: { userId: true } },
+          },
+        },
       },
     });
 
@@ -179,6 +210,31 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       return NextResponse.json(
         { success: false, error: { code: "NOT_FOUND", message: "Task not found" } },
         { status: 404 }
+      );
+    }
+
+    const canMutateTask =
+      isSuperAdmin(currentUser) ||
+      currentUser.role === "ADMIN" ||
+      existing.reporterId === currentUser.id ||
+      (existing as any).accountableId === currentUser.id ||
+      existing.assignees.some(
+        (a) =>
+          a.userId === currentUser.id ||
+          a.user?.managerId === currentUser.id ||
+          a.user?.teamLeadId === currentUser.id
+      ) ||
+      existing.reporter?.managerId === currentUser.id ||
+      existing.reporter?.teamLeadId === currentUser.id ||
+      existing.project?.leadId === currentUser.id ||
+      existing.project?.managerId === currentUser.id ||
+      existing.project?.teamLeadId === currentUser.id ||
+      existing.project?.members?.some((m) => m.userId === currentUser.id);
+
+    if (!canMutateTask) {
+      return NextResponse.json(
+        { success: false, error: { code: "FORBIDDEN", message: "You do not have permission to modify this task" } },
+        { status: 403 }
       );
     }
 
@@ -380,7 +436,10 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     }
 
     // 10. Handle Assignees update
+    let assignmentChanged = false;
+    const previousAssigneeIds = existing.assignees.map((a) => a.userId);
     if (body.assigneeIds && Array.isArray(body.assigneeIds)) {
+      assignmentChanged = true;
       await prisma.taskAssignee.deleteMany({ where: { taskId: existing.id } });
       if (body.assigneeIds.length > 0) {
         await prisma.taskAssignee.createMany({
@@ -397,6 +456,9 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
         projectId: existing.projectId,
         userId: currentUser.id,
         action: "ASSIGNED",
+        fieldChanged: "assignees",
+        oldValue: existing.assignees.map((a) => a.user?.name || a.userId).join(", ") || "Unassigned",
+        newValue: body.assigneeIds.join(", "),
         description: `Assignee updated`,
       });
 
@@ -442,6 +504,36 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     // Create recorded activities
     for (const act of activitiesToCreate) {
       await prisma.activity.create({ data: act });
+    }
+
+    // Record audit log for administrative / task mutation & reassignment visibility
+    try {
+      await prisma.auditLog.create({
+        data: {
+          userId: currentUser.id,
+          action: assignmentChanged ? "TASK_REASSIGNED" : "TASK_UPDATED",
+          entityType: "TASK",
+          entityId: existing.id,
+          detailsJson: JSON.stringify({
+            taskKey: existing.taskKey,
+            title: updated.title,
+            updatedFields: Object.keys(body),
+            ...(assignmentChanged
+              ? {
+                  previousAssignees: previousAssigneeIds,
+                  newAssignees: body.assigneeIds,
+                }
+              : {}),
+            ...(body.status && body.status !== existing.status
+              ? { previousStatus: existing.status, newStatus: body.status }
+              : {}),
+            actorName: currentUser.name,
+            actorRole: currentUser.role,
+          }),
+        },
+      });
+    } catch (e) {
+      console.warn("AuditLog update warning:", e);
     }
 
     // Trigger notification for newly assigned accountable reviewer
@@ -596,6 +688,9 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     const { id } = await params;
     const task = await prisma.task.findFirst({
       where: { OR: [{ id }, { taskKey: id.toUpperCase() }] },
+      include: {
+        project: { select: { id: true, leadId: true, managerId: true, teamLeadId: true, members: { select: { userId: true } } } },
+      },
     });
 
     if (!task) {
@@ -605,7 +700,43 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
       );
     }
 
+    const canDeleteTask =
+      isSuperAdmin(currentUser.role) ||
+      currentUser.role === "ADMIN" ||
+      task.reporterId === currentUser.id ||
+      task.project?.leadId === currentUser.id ||
+      task.project?.managerId === currentUser.id ||
+      task.project?.teamLeadId === currentUser.id ||
+      task.project?.members?.some((m) => m.userId === currentUser.id);
+
+    if (!canDeleteTask) {
+      return NextResponse.json(
+        { success: false, error: { code: "FORBIDDEN", message: "You do not have permission to delete this task" } },
+        { status: 403 }
+      );
+    }
+
     await prisma.task.delete({ where: { id: task.id } });
+
+    try {
+      await prisma.auditLog.create({
+        data: {
+          userId: currentUser.id,
+          action: "TASK_DELETED",
+          entityType: "TASK",
+          entityId: task.id,
+          detailsJson: JSON.stringify({
+            taskKey: task.taskKey,
+            title: task.title,
+            projectId: task.projectId,
+            deletedBy: currentUser.name,
+            actorRole: currentUser.role,
+          }),
+        },
+      });
+    } catch (e) {
+      console.warn("AuditLog delete warning:", e);
+    }
 
     return NextResponse.json({
       success: true,

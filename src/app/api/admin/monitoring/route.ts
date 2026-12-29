@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireSuperAdmin } from "@/lib/auth";
-import { normalizeRole } from "@/lib/permissions";
+import { requireAdminAccess } from "@/lib/auth";
+import { normalizeRole, parseAdminPermissions } from "@/lib/permissions";
 
 export const dynamic = "force-dynamic";
 
@@ -79,9 +79,21 @@ function isBugReopened(bug: { status: string; activities?: any[] }) {
 
 export async function GET(request: NextRequest) {
   try {
-    await requireSuperAdmin(request);
+    await requireAdminAccess(undefined, request);
 
-    const [users, departments, projects, tasks, bugs, qaTickets] = await Promise.all([
+    let adminPermMap = new Map<string, string[]>();
+    try {
+      const permRows = (await prisma.$queryRaw`
+        SELECT id, "adminPermissions" FROM "User"
+      `) as Array<{ id: string; adminPermissions: string | null }>;
+      for (const r of permRows) {
+        adminPermMap.set(r.id, parseAdminPermissions(r.adminPermissions));
+      }
+    } catch {
+      adminPermMap = new Map();
+    }
+
+    const [users, departments, projects, tasks, bugs, qaTickets, documents, pendingLeaves] = await Promise.all([
       prisma.user.findMany({
         select: {
           id: true,
@@ -92,6 +104,7 @@ export async function GET(request: NextRequest) {
           jobTitle: true,
           department: true,
           isActive: true,
+          canCreateProject: true,
           accountStatus: true,
           joiningDate: true,
           createdAt: true,
@@ -121,12 +134,36 @@ export async function GET(request: NextRequest) {
         orderBy: { name: "asc" },
       }),
       prisma.department.findMany({
-        where: { isActive: true },
         orderBy: { name: "asc" },
       }),
       prisma.project.findMany({
-        select: { id: true, name: true, key: true, status: true },
-        orderBy: { name: "asc" },
+        include: {
+          lead: { select: { id: true, name: true, email: true, avatarUrl: true, role: true } },
+          manager: { select: { id: true, name: true, email: true, avatarUrl: true, role: true } },
+          teamLead: { select: { id: true, name: true, email: true, avatarUrl: true, role: true } },
+          members: {
+            include: {
+              user: {
+                select: {
+                  id: true,
+                  name: true,
+                  email: true,
+                  avatarUrl: true,
+                  role: true,
+                  jobTitle: true,
+                  department: true,
+                },
+              },
+            },
+          },
+          sprints: { select: { id: true, name: true, status: true, startDate: true, endDate: true } },
+          activities: {
+            include: { user: { select: { id: true, name: true, avatarUrl: true } } },
+            orderBy: { createdAt: "desc" },
+            take: 10,
+          },
+        },
+        orderBy: { createdAt: "desc" },
       }),
       prisma.task.findMany({
         include: {
@@ -246,8 +283,26 @@ export async function GET(request: NextRequest) {
         },
         orderBy: { createdAt: "desc" },
       }),
+      prisma.organizationDocument.findMany({
+        include: {
+          uploadedBy: {
+            select: { id: true, name: true, email: true, role: true, avatarUrl: true, department: true },
+          },
+        },
+        orderBy: { createdAt: "desc" },
+      }),
+      prisma.leave.findMany({
+        where: { status: "PENDING" },
+        include: {
+          user: {
+            select: { id: true, name: true, email: true, role: true, department: true, avatarUrl: true },
+          },
+        },
+        orderBy: { createdAt: "desc" },
+      }),
     ]);
 
+    const nowTs = Date.now();
     const enrichedTasks = tasks.map((t) => {
       const assignActivities = t.activities.filter((a) => a.action === "ASSIGNED" || a.fieldChanged === "assignees");
       const completionActivity = t.activities.find(
@@ -257,6 +312,13 @@ export async function GET(request: NextRequest) {
       );
       const reopened = isTaskReopened(t);
       const assignees = t.assignees.map((a) => a.user);
+      const deadlineDate = t.dueDate || t.endDate || null;
+      const isDone = isTaskCompleted(t.status) || isTaskClosed(t.status);
+      const isOverdue = Boolean(!isDone && deadlineDate && new Date(deadlineDate).getTime() < nowTs);
+      const reopenRequestedAct =
+        t.status === "CLOSED"
+          ? t.activities.find((a) => a.action === "REOPEN_REQUESTED")
+          : null;
 
       return {
         id: t.id,
@@ -270,6 +332,16 @@ export async function GET(request: NextRequest) {
         status: t.status,
         priority: t.priority,
         progress: t.progress ?? 0,
+        isDone,
+        isOverdue,
+        hasReopenRequest: Boolean(reopenRequestedAct),
+        reopenRequestInfo: reopenRequestedAct
+          ? {
+              requestedBy: reopenRequestedAct.user?.name || "Team Member",
+              requestedAt: reopenRequestedAct.createdAt,
+              description: reopenRequestedAct.description,
+            }
+          : null,
         assignedBy: t.reporter
           ? {
               id: t.reporter.id,
@@ -290,10 +362,10 @@ export async function GET(request: NextRequest) {
           jobTitle: u.jobTitle || "",
         })),
         assignedDate: assignActivities[assignActivities.length - 1]?.createdAt || t.createdAt,
-        deadline: t.dueDate || t.endDate || null,
+        deadline: deadlineDate,
         completionDate:
           completionActivity?.createdAt ||
-          (isTaskCompleted(t.status) || isTaskClosed(t.status) ? t.updatedAt : null),
+          (isDone ? t.updatedAt : null),
         createdAt: t.createdAt,
         updatedAt: t.updatedAt,
         reopened,
@@ -446,13 +518,79 @@ export async function GET(request: NextRequest) {
     // Unique department names across Department model and user profiles
     const departmentSet = new Set<string>();
     for (const d of departments) {
-      if (d.name?.trim()) departmentSet.add(d.name.trim());
+      if (d.isActive !== false && d.name?.trim()) departmentSet.add(d.name.trim());
     }
     for (const u of users) {
       const dept = (u.department || u.hrProfile?.department || "").trim();
       if (dept) departmentSet.add(dept);
     }
     const allDepartments = Array.from(departmentSet).sort((a, b) => a.localeCompare(b));
+
+    // Enriched project analytics & bottlenecks
+    const enrichedProjects = projects.map((p) => {
+      const pTasks = enrichedTasks.filter((t) => t.projectId === p.id);
+      const pBugs = enrichedBugs.filter((b) => b.projectId === p.id);
+      const completedCount = pTasks.filter((t) => t.isDone).length;
+      const pendingCount = pTasks.filter((t) => isTaskPending(t.status)).length;
+      const inProgressCount = pTasks.filter((t) => isTaskInProgress(t.status)).length;
+      const inReviewCount = pTasks.filter((t) => isTaskInReview(t.status)).length;
+      const blockedCount = pTasks.filter((t) => isTaskOnHold(t.status)).length;
+      const overdueCount = pTasks.filter((t) => t.isOverdue).length;
+      const openBugsCount = pBugs.filter(
+        (b) => b.status !== "PASSED" && b.status !== "CLOSED" && b.status !== "REJECTED"
+      ).length;
+      const progressPercent =
+        pTasks.length > 0
+          ? Math.round((completedCount / pTasks.length) * 100)
+          : p.status === "COMPLETED"
+            ? 100
+            : 0;
+      const pastEndDate = Boolean(
+        p.endDate && new Date(p.endDate).getTime() < nowTs && p.status !== "COMPLETED"
+      );
+      const isDelayed = pastEndDate || overdueCount > 0 || blockedCount > 0;
+      const bottlenecks: string[] = [];
+      if (pastEndDate) bottlenecks.push("Past project deadline");
+      if (overdueCount > 0) bottlenecks.push(`${overdueCount} overdue task(s)`);
+      if (blockedCount > 0) bottlenecks.push(`${blockedCount} blocked task(s)`);
+      if (openBugsCount >= 3) bottlenecks.push(`${openBugsCount} unresolved bugs`);
+
+      return {
+        id: p.id,
+        name: p.name,
+        key: p.key,
+        description: p.description,
+        status: p.status,
+        startDate: p.startDate,
+        endDate: p.endDate,
+        createdAt: p.createdAt,
+        updatedAt: p.updatedAt,
+        lead: p.lead,
+        manager: p.manager,
+        teamLead: p.teamLead,
+        members: p.members.map((m) => ({
+          ...m.user,
+          projectRole: m.role,
+          joinedAt: m.joinedAt,
+        })),
+        sprints: p.sprints,
+        recentActivities: p.activities,
+        stats: {
+          totalTasks: pTasks.length,
+          completedTasks: completedCount,
+          pendingTasks: pendingCount,
+          inProgressTasks: inProgressCount,
+          inReviewTasks: inReviewCount,
+          blockedTasks: blockedCount,
+          overdueTasks: overdueCount,
+          totalBugs: pBugs.length,
+          openBugs: openBugsCount,
+          progressPercent,
+        },
+        isDelayed,
+        bottlenecks,
+      };
+    });
 
     // Member performance analytics
     const memberStats = users.map((u) => {
@@ -468,6 +606,7 @@ export async function GET(request: NextRequest) {
       const closedTasks = userTasks.filter((t) => isTaskClosed(t.status)).length;
       const reopenedTasks = userTasks.filter((t) => t.reopened).length;
       const onHoldTasks = userTasks.filter((t) => isTaskOnHold(t.status)).length;
+      const overdueTasks = userTasks.filter((t) => t.isOverdue).length;
 
       const bugsResolved = assignedBugs.filter((b) => isBugResolved(b.status) || b.status === "CLOSED").length;
       const bugsRejected = assignedBugs.filter((b) => b.status === "REJECTED").length +
@@ -495,6 +634,8 @@ export async function GET(request: NextRequest) {
         designation: u.hrProfile?.designation || u.jobTitle || "Team Member",
         department: u.department || u.hrProfile?.department || "General",
         role: normalizeRole(u.role),
+        canCreateProject: Boolean(u.canCreateProject),
+        adminPermissions: adminPermMap.get(u.id) || [],
         accountStatus: u.accountStatus || (u.isActive ? "ACTIVE" : "SUSPENDED"),
         isActive: u.isActive,
         joiningDate: u.joiningDate || u.hrProfile?.joiningDate || u.createdAt,
@@ -510,6 +651,7 @@ export async function GET(request: NextRequest) {
           closedTasks,
           reopenedTasks,
           onHoldTasks,
+          overdueTasks,
           totalBugsReported: reportedBugs.length,
           totalBugsAssigned: assignedBugs.length,
           bugsResolved,
@@ -521,10 +663,143 @@ export async function GET(request: NextRequest) {
       };
     });
 
+    // Department summaries
+    const departmentSummaries = allDepartments.map((deptName) => {
+      const deptMeta = departments.find((d) => d.name.toLowerCase() === deptName.toLowerCase());
+      const deptMembers = memberStats.filter(
+        (m) => (m.department || "").toLowerCase() === deptName.toLowerCase()
+      );
+      const deptMemberIds = new Set(deptMembers.map((m) => m.id));
+      const deptTasks = enrichedTasks.filter((t) =>
+        t.assignees.some((a) => deptMemberIds.has(a.id))
+      );
+      const deptBugs = enrichedBugs.filter(
+        (b) =>
+          (b.reporterDepartment || "").toLowerCase() === deptName.toLowerCase() ||
+          (b.developerDepartment || "").toLowerCase() === deptName.toLowerCase()
+      );
+
+      return {
+        id: deptMeta?.id || deptName,
+        name: deptName,
+        code: deptMeta?.code || deptName.slice(0, 4).toUpperCase(),
+        description: deptMeta?.description || "",
+        memberCount: deptMembers.length,
+        activeMembers: deptMembers.filter((m) => m.isActive).length,
+        totalTasks: deptTasks.length,
+        completedTasks: deptTasks.filter((t) => t.isDone).length,
+        overdueTasks: deptTasks.filter((t) => t.isOverdue).length,
+        totalBugs: deptBugs.length,
+        openBugs: deptBugs.filter(
+          (b) => b.status !== "PASSED" && b.status !== "CLOSED" && b.status !== "REJECTED"
+        ).length,
+        members: deptMembers.map((m) => ({
+          id: m.id,
+          name: m.name,
+          role: m.role,
+          designation: m.designation,
+          isActive: m.isActive,
+          currentWorkload: m.stats.currentWorkload,
+        })),
+      };
+    });
+
+    // Aggregated Discussions & Comments across Tasks & Bugs
+    const discussions = [
+      ...enrichedTasks.flatMap((t) =>
+        (t.comments || []).map((c: any) => ({
+          id: c.id,
+          entityType: "TASK" as const,
+          entityKey: t.taskKey,
+          entityTitle: t.title,
+          projectId: t.projectId,
+          projectName: t.projectName,
+          author: c.author,
+          content: c.content,
+          createdAt: c.createdAt,
+        }))
+      ),
+      ...enrichedBugs.flatMap((b) =>
+        (b.qaComments || []).map((c: any) => ({
+          id: c.id,
+          entityType: "BUG" as const,
+          entityKey: b.bugKey,
+          entityTitle: b.title,
+          projectId: b.projectId,
+          projectName: b.projectName,
+          author: c.author,
+          content: c.content,
+          createdAt: c.createdAt,
+        }))
+      ),
+    ]
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+      .slice(0, 120);
+
+    // Aggregated Task & Bug Attachments
+    const allAttachments = [
+      ...enrichedTasks.flatMap((t) =>
+        (t.attachments || []).map((att: any) => ({
+          ...att,
+          entityType: "TASK" as const,
+          entityKey: t.taskKey,
+          entityTitle: t.title,
+          projectName: t.projectName,
+        }))
+      ),
+      ...enrichedBugs.flatMap((b) =>
+        (b.attachments || []).map((att: any) => ({
+          ...att,
+          entityType: "BUG" as const,
+          entityKey: b.bugKey,
+          entityTitle: b.title,
+          projectName: b.projectName,
+        }))
+      ),
+    ].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+    // Pending Approvals
+    const reopenRequests = enrichedTasks
+      .filter((t) => t.hasReopenRequest)
+      .map((t) => ({
+        taskId: t.id,
+        taskKey: t.taskKey,
+        title: t.title,
+        projectName: t.projectName,
+        requestedBy: t.reopenRequestInfo?.requestedBy || "Team Member",
+        requestedAt: t.reopenRequestInfo?.requestedAt || t.updatedAt,
+        description: t.reopenRequestInfo?.description || "Reopen requested",
+      }));
+
+    const qaApprovals = enrichedBugs
+      .filter((b) => b.status === "READY_FOR_TESTING")
+      .map((b) => ({
+        id: b.id,
+        bugKey: b.bugKey,
+        title: b.title,
+        projectName: b.projectName,
+        assignedDeveloper: b.assignedDeveloper?.name || "Unassigned",
+        priority: b.priority,
+        updatedAt: b.updatedAt,
+      }));
+
     const assignedTasksList = enrichedTasks.filter((t) => t.assignees.length > 0);
+    const activeProjectsCount = enrichedProjects.filter((p) => p.status === "ACTIVE").length;
+    const completedProjectsCount = enrichedProjects.filter((p) => p.status === "COMPLETED").length;
+    const onHoldProjectsCount = enrichedProjects.filter((p) => p.status === "ON_HOLD").length;
+    const overdueTasksCount = enrichedTasks.filter((t) => t.isOverdue).length;
+    const unresolvedBugsCount = enrichedBugs.filter(
+      (b) => b.status !== "PASSED" && b.status !== "CLOSED" && b.status !== "REJECTED"
+    ).length;
+
     const overviewStats = {
       totalMembers: users.length,
       totalDepartments: allDepartments.length,
+      totalProjects: enrichedProjects.length,
+      activeProjects: activeProjectsCount,
+      completedProjects: completedProjectsCount,
+      onHoldProjects: onHoldProjectsCount,
+      totalTasks: enrichedTasks.length,
       totalAssignedTasks: assignedTasksList.length,
       pendingTasks: enrichedTasks.filter((t) => isTaskPending(t.status)).length,
       inProgressTasks: enrichedTasks.filter((t) => isTaskInProgress(t.status)).length,
@@ -533,12 +808,14 @@ export async function GET(request: NextRequest) {
       closedTasks: enrichedTasks.filter((t) => isTaskClosed(t.status)).length,
       reopenedTasks: enrichedTasks.filter((t) => t.reopened).length,
       onHoldTasks: enrichedTasks.filter((t) => isTaskOnHold(t.status)).length,
+      overdueTasks: overdueTasksCount,
       totalBugsReported: enrichedBugs.length,
       openBugs: enrichedBugs.filter((b) => isBugOpen(b.status)).length,
       pendingBugs: enrichedBugs.filter((b) => isBugPending(b.status)).length,
       bugsInProgress: enrichedBugs.filter((b) => b.status === "IN_PROGRESS").length,
       bugsUnderQA: enrichedBugs.filter((b) => isBugUnderQA(b.status)).length,
       resolvedBugs: enrichedBugs.filter((b) => isBugResolved(b.status)).length,
+      unresolvedBugs: unresolvedBugsCount,
       closedBugs: enrichedBugs.filter((b) => b.status === "CLOSED").length,
       rejectedBugs: enrichedBugs.filter((b) => b.status === "REJECTED").length,
       reopenedBugs: enrichedBugs.filter((b) => b.wasReopened).length,
@@ -546,19 +823,71 @@ export async function GET(request: NextRequest) {
       highPriorityBugs: enrichedBugs.filter((b) => b.priority === "HIGH").length,
       mediumPriorityBugs: enrichedBugs.filter((b) => b.priority === "MEDIUM").length,
       lowPriorityBugs: enrichedBugs.filter((b) => b.priority === "LOW").length,
+      pendingApprovalsCount: reopenRequests.length + pendingLeaves.length + qaApprovals.length,
+      totalDocuments: documents.length,
+      totalAttachments: allAttachments.length,
+      totalDiscussions: discussions.length,
+    };
+
+    const charts = {
+      projectProgress: enrichedProjects.slice(0, 10).map((p) => ({
+        name: p.key || p.name.slice(0, 12),
+        fullName: p.name,
+        progress: p.stats.progressPercent,
+        completed: p.stats.completedTasks,
+        active: p.stats.inProgressTasks + p.stats.pendingTasks + p.stats.inReviewTasks,
+        overdue: p.stats.overdueTasks,
+      })),
+      teamProductivity: memberStats
+        .filter((m) => m.isActive && (m.stats.totalAssignedTasks > 0 || m.stats.totalBugsAssigned > 0))
+        .slice(0, 10)
+        .map((m) => ({
+          name: m.name.split(" ")[0],
+          fullName: m.name,
+          completed: m.stats.completedTasks + m.stats.closedTasks,
+          inProgress: m.stats.inProgressTasks + m.stats.inReviewTasks,
+          pending: m.stats.pendingTasks + m.stats.onHoldTasks,
+          overdue: m.stats.overdueTasks,
+        })),
+      taskDistribution: [
+        { name: "Pending", value: overviewStats.pendingTasks, color: "#F59E0B" },
+        { name: "In Progress", value: overviewStats.inProgressTasks, color: "#3B82F6" },
+        { name: "In Review", value: overviewStats.inReviewTasks, color: "#8B5CF6" },
+        { name: "Completed", value: overviewStats.completedTasks, color: "#10B981" },
+        { name: "Closed", value: overviewStats.closedTasks, color: "#475569" },
+        { name: "On Hold", value: overviewStats.onHoldTasks, color: "#EF4444" },
+      ].filter((d) => d.value > 0),
+      bugStatistics: [
+        { name: "Open / New", value: overviewStats.openBugs, color: "#0284C7" },
+        { name: "In Progress", value: overviewStats.bugsInProgress, color: "#3B82F6" },
+        { name: "Under QA", value: overviewStats.bugsUnderQA, color: "#8B5CF6" },
+        { name: "Resolved", value: overviewStats.resolvedBugs, color: "#10B981" },
+        { name: "Closed", value: overviewStats.closedBugs, color: "#64748B" },
+        { name: "Rejected", value: overviewStats.rejectedBugs, color: "#E11D48" },
+      ].filter((d) => d.value > 0),
     };
 
     return NextResponse.json({
       success: true,
       data: {
         overviewStats,
+        charts,
         members: memberStats,
         tasks: enrichedTasks,
         bugs: enrichedBugs,
         rejectedBugs,
         qaTickets,
         departments: allDepartments,
-        projects,
+        departmentSummaries,
+        projects: enrichedProjects,
+        documents,
+        attachments: allAttachments,
+        discussions,
+        pendingApprovals: {
+          reopenRequests,
+          pendingLeaves,
+          qaApprovals,
+        },
       },
     });
   } catch (error: any) {

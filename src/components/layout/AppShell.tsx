@@ -25,7 +25,7 @@ import {
   X,
   User,
 } from "lucide-react";
-import { isSuperAdmin, isHRAdmin } from "@/lib/permissions";
+import { isSuperAdmin, isHRAdmin, hasAnyAdminPanelAccess } from "@/lib/permissions";
 import { useInactivityTimeout } from "./useInactivityTimeout";
 import { InactivityWarningModal } from "@/components/modals/InactivityWarningModal";
 import { getInitials, getAvatarGradient } from "@/lib/utils";
@@ -98,11 +98,13 @@ export function AppShell({
   const userRole = currentUser?.role || "MEMBER";
   const userJobTitle = (currentUser?.jobTitle || "").toLowerCase();
   const isSuper = isSuperAdmin(userRole);
-  const isHR = isHRAdmin(userRole);
+  const canOpenAdminPanel = isSuper || hasAnyAdminPanelAccess(currentUser);
+  const isHR = isHRAdmin(currentUser);
   const isManagerOrLead =
     userRole === "MANAGER" ||
     userRole === "PROJECT_MANAGER" ||
     userRole === "TEAM_LEAD" ||
+    userRole === "ADMIN" ||
     userJobTitle.includes("cmo") ||
     userJobTitle.includes("manager") ||
     userJobTitle.includes("lead") ||
@@ -121,7 +123,7 @@ export function AppShell({
     { id: "team", label: "Team Directory", icon: Users },
     { id: "notifications", label: "Notifications", icon: Bell, badge: unreadCount },
     { id: "hradmin", label: "HR Admin", icon: Building2, hrOnly: true },
-    { id: "superadmin", label: "Super Admin", icon: Shield, superAdminOnly: true },
+    { id: "superadmin", label: isSuper ? "Super Admin" : "Admin Panel", icon: Shield, adminPanelOnly: true },
     { id: "admin", label: "Settings", icon: Settings, superAdminOnly: true },
   ];
 
@@ -190,6 +192,7 @@ export function AppShell({
             const isActive = currentTab === item.id || (item.id === "dashboard" && (!currentTab || currentTab === "overview"));
 
             if (item.superAdminOnly && !isSuper) return null;
+            if ((item as any).adminPanelOnly && !canOpenAdminPanel) return null;
             if (item.hrOnly && !(isHR || isSuper)) return null;
             if (item.hideForHR && isHR && !isSuper) return null;
             if (item.hideForExecs && (isSuper || isHR)) return null;

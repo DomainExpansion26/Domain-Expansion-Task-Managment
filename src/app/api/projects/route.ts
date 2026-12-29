@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma, withDbRetry } from "@/lib/prisma";
 import { getCurrentUserFromRequest } from "@/lib/auth";
-import { hasPermission, isSuperAdmin, canUserCreateProject, normalizeProjectRole, ProjectRole } from "@/lib/permissions";
+import { hasPermission, isSuperAdmin, canUserCreateProject, normalizeProjectRole, ProjectRole, hasEffectivePermission } from "@/lib/permissions";
 
 export async function GET(request: NextRequest) {
   try {
@@ -14,8 +14,8 @@ export async function GET(request: NextRequest) {
     }
 
     // Requirement #12: Project Visibility Control
-    // Super Admin sees all projects. Normal employees/leads/managers ONLY see projects they are assigned to.
-    const isSuper = isSuperAdmin(currentUser.role);
+    // Super Admin (and delegated Admins with admin.projects.manage) see all projects. Normal employees ONLY see assigned projects.
+    const isSuper = isSuperAdmin(currentUser.role) || hasEffectivePermission(currentUser, "admin.projects.manage");
     const whereClause: any = {};
 
     if (!isSuper) {

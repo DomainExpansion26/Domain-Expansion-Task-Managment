@@ -17,26 +17,64 @@ import {
   Eye,
   X,
   TrendingUp,
+  FolderKanban,
+  AlertCircle,
 } from "lucide-react";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell,
+  Legend,
+  CartesianGrid,
+} from "recharts";
 import { ModalShell } from "@/components/modals/ModalShell";
 import { MemberPerformanceModal } from "@/components/admin/MemberPerformanceModal";
 import { SuperAdminBugDetailModal } from "@/components/admin/SuperAdminBugDetailModal";
 import { SuperAdminTaskDetailModal } from "@/components/admin/SuperAdminTaskDetailModal";
+import { SuperAdminOrgControlSections } from "@/components/admin/SuperAdminOrgControlSections";
 import { formatDate, formatDateTime, getInitials, getAvatarGradient } from "@/lib/utils";
 
 export interface MonitoringData {
   overviewStats: Record<string, number>;
+  charts?: {
+    projectProgress?: any[];
+    teamProductivity?: any[];
+    taskDistribution?: any[];
+    bugStatistics?: any[];
+  };
   members: any[];
   tasks: any[];
   bugs: any[];
   rejectedBugs: any[];
   qaTickets: any[];
   departments: string[];
+  departmentSummaries?: any[];
   projects: any[];
+  documents?: any[];
+  attachments?: any[];
+  discussions?: any[];
+  pendingApprovals?: {
+    reopenRequests: any[];
+    pendingLeaves: any[];
+    qaApprovals: any[];
+  };
 }
 
 interface SuperAdminMonitoringDashboardProps {
-  section: "overview" | "team-performance" | "bugs-analytics" | "rejected-bugs";
+  section:
+    | "overview"
+    | "projects-control"
+    | "tasks-hub"
+    | "departments"
+    | "team-performance"
+    | "bugs-analytics"
+    | "rejected-bugs";
   data: MonitoringData | null;
   loading: boolean;
   onNavigateTab: (tab: any) => void;
@@ -212,7 +250,7 @@ export function SuperAdminMonitoringDashboard({
             </button>
           </div>
 
-          {/* Organization & Task Cards */}
+          {/* Organization, Project & Task Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
             <button
               type="button"
@@ -220,7 +258,7 @@ export function SuperAdminMonitoringDashboard({
               className="p-4 rounded-2xl bg-white border border-slate-200 hover:border-[#FF6200] text-left shadow-xs transition-all cursor-pointer"
             >
               <div className="flex items-center justify-between text-[10px] font-mono uppercase text-slate-500">
-                <span>Total Team Members</span>
+                <span>Total Employees</span>
                 <Users className="w-4 h-4 text-[#FF6200]" />
               </div>
               <div className="text-2xl font-black text-slate-900 mt-1.5">{stats.totalMembers ?? 0}</div>
@@ -228,7 +266,7 @@ export function SuperAdminMonitoringDashboard({
 
             <button
               type="button"
-              onClick={() => onNavigateTab("team-performance")}
+              onClick={() => onNavigateTab("departments")}
               className="p-4 rounded-2xl bg-white border border-slate-200 hover:border-[#FF6200] text-left shadow-xs transition-all cursor-pointer"
             >
               <div className="flex items-center justify-between text-[10px] font-mono uppercase text-slate-500">
@@ -240,14 +278,45 @@ export function SuperAdminMonitoringDashboard({
 
             <button
               type="button"
-              onClick={() => openTaskDrilldown("Total Assigned Tasks", (t) => t.assignees?.length > 0)}
+              onClick={() => onNavigateTab("projects-control")}
               className="p-4 rounded-2xl bg-white border border-slate-200 hover:border-[#FF6200] text-left shadow-xs transition-all cursor-pointer"
             >
               <div className="flex items-center justify-between text-[10px] font-mono uppercase text-slate-500">
-                <span>Total Assigned Tasks</span>
+                <span>Total Projects</span>
+                <FolderKanban className="w-4 h-4 text-purple-600" />
+              </div>
+              <div className="text-2xl font-black text-purple-600 mt-1.5">{stats.totalProjects ?? projects.length}</div>
+              <div className="text-[10px] text-slate-500 mt-0.5">
+                {stats.activeProjects ?? 0} Active &bull; {stats.completedProjects ?? 0} Completed
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => openTaskDrilldown("All Organization Tasks", () => true)}
+              className="p-4 rounded-2xl bg-white border border-slate-200 hover:border-[#FF6200] text-left shadow-xs transition-all cursor-pointer"
+            >
+              <div className="flex items-center justify-between text-[10px] font-mono uppercase text-slate-500">
+                <span>Total Tasks</span>
                 <CheckSquare className="w-4 h-4 text-slate-700" />
               </div>
-              <div className="text-2xl font-black text-slate-900 mt-1.5">{stats.totalAssignedTasks ?? 0}</div>
+              <div className="text-2xl font-black text-slate-900 mt-1.5">{stats.totalTasks ?? tasks.length}</div>
+              <div className="text-[10px] text-slate-500 mt-0.5">
+                {stats.totalAssignedTasks ?? 0} Assigned
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => openTaskDrilldown("Overdue Tasks", (t) => Boolean(t.isOverdue))}
+              className="p-4 rounded-2xl bg-rose-50/50 border border-rose-200 hover:border-rose-400 text-left shadow-xs transition-all cursor-pointer"
+            >
+              <div className="flex items-center justify-between text-[10px] font-mono uppercase text-rose-700">
+                <span>Overdue Tasks</span>
+                <AlertCircle className="w-4 h-4 text-rose-600" />
+              </div>
+              <div className="text-2xl font-black text-rose-600 mt-1.5">{stats.overdueTasks ?? 0}</div>
+              <div className="text-[10px] text-rose-600/80 mt-0.5">Past deadline</div>
             </button>
 
             <button
@@ -304,26 +373,16 @@ export function SuperAdminMonitoringDashboard({
 
             <button
               type="button"
-              onClick={() => openTaskDrilldown("Closed Tasks", (t) => t.status === "CLOSED")}
-              className="p-4 rounded-2xl bg-white border border-slate-200 hover:border-slate-400 text-left shadow-xs transition-all cursor-pointer"
-            >
-              <div className="flex items-center justify-between text-[10px] font-mono uppercase text-slate-500">
-                <span>Closed Tasks</span>
-                <ShieldCheck className="w-4 h-4 text-slate-600" />
-              </div>
-              <div className="text-2xl font-black text-slate-700 mt-1.5">{stats.closedTasks ?? 0}</div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => openTaskDrilldown("Reopened Tasks", (t) => Boolean(t.reopened))}
+              onClick={() => openTaskDrilldown("Closed & Reopened Tasks", (t) => t.status === "CLOSED" || Boolean(t.reopened))}
               className="p-4 rounded-2xl bg-white border border-slate-200 hover:border-orange-400 text-left shadow-xs transition-all cursor-pointer"
             >
               <div className="flex items-center justify-between text-[10px] font-mono uppercase text-slate-500">
-                <span>Reopened Tasks</span>
+                <span>Closed / Reopened</span>
                 <RotateCcw className="w-4 h-4 text-[#FF6200]" />
               </div>
-              <div className="text-2xl font-black text-[#FF6200] mt-1.5">{stats.reopenedTasks ?? 0}</div>
+              <div className="text-2xl font-black text-slate-800 mt-1.5">
+                {stats.closedTasks ?? 0} <span className="text-sm text-[#FF6200]">/ {stats.reopenedTasks ?? 0}</span>
+              </div>
             </button>
           </div>
 
@@ -423,18 +482,187 @@ export function SuperAdminMonitoringDashboard({
 
               <button
                 type="button"
-                onClick={() => openBugDrilldown("Reopened Bugs", (b) => Boolean(b.wasReopened))}
+                onClick={() =>
+                  openBugDrilldown(
+                    "Unresolved Bugs",
+                    (b) => b.status !== "PASSED" && b.status !== "CLOSED" && b.status !== "REJECTED"
+                  )
+                }
                 className="p-4 rounded-2xl bg-white border border-slate-200 hover:border-amber-400 text-left shadow-xs transition-all cursor-pointer"
               >
                 <div className="flex items-center justify-between text-[10px] font-mono uppercase text-slate-500">
-                  <span>Reopened Bugs</span>
+                  <span>Unresolved / Reopened</span>
                   <RotateCcw className="w-4 h-4 text-amber-600" />
                 </div>
-                <div className="text-2xl font-black text-amber-600 mt-1.5">{stats.reopenedBugs ?? 0}</div>
+                <div className="text-2xl font-black text-amber-600 mt-1.5">
+                  {stats.unresolvedBugs ?? 0}{" "}
+                  <span className="text-sm text-slate-500">({stats.reopenedBugs ?? 0} Reop)</span>
+                </div>
               </button>
             </div>
           </div>
+
+          {/* Interactive Analytics Charts (Project Progress, Team Productivity, Task Distribution, Bug Stats) */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {/* Chart 1: Project Progress */}
+            <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                  Project Progress &amp; Task Breakdown
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => onNavigateTab("projects-control")}
+                  className="text-[11px] font-semibold text-[#FF6200] hover:underline cursor-pointer"
+                >
+                  Manage Projects →
+                </button>
+              </div>
+              <div className="h-64 w-full">
+                {(data?.charts?.projectProgress || []).length === 0 ? (
+                  <div className="h-full flex items-center justify-center text-xs text-slate-400">
+                    No project data available
+                  </div>
+                ) : (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={data?.charts?.projectProgress || []} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                      <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#475569" }} />
+                      <YAxis tick={{ fontSize: 11, fill: "#475569" }} />
+                      <Tooltip />
+                      <Legend wrapperStyle={{ fontSize: "11px" }} />
+                      <Bar dataKey="completed" name="Completed" stackId="a" fill="#10B981" radius={[0, 0, 0, 0]} />
+                      <Bar dataKey="active" name="Active" stackId="a" fill="#3B82F6" radius={[0, 0, 0, 0]} />
+                      <Bar dataKey="overdue" name="Overdue" stackId="a" fill="#EF4444" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                )}
+              </div>
+            </div>
+
+            {/* Chart 2: Team Productivity */}
+            <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                  Team Productivity &amp; Workload
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => onNavigateTab("team-performance")}
+                  className="text-[11px] font-semibold text-[#FF6200] hover:underline cursor-pointer"
+                >
+                  View All Members →
+                </button>
+              </div>
+              <div className="h-64 w-full">
+                {(data?.charts?.teamProductivity || []).length === 0 ? (
+                  <div className="h-full flex items-center justify-center text-xs text-slate-400">
+                    No team task activity available
+                  </div>
+                ) : (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={data?.charts?.teamProductivity || []} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                      <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#475569" }} />
+                      <YAxis tick={{ fontSize: 11, fill: "#475569" }} />
+                      <Tooltip />
+                      <Legend wrapperStyle={{ fontSize: "11px" }} />
+                      <Bar dataKey="completed" name="Completed" stackId="b" fill="#10B981" />
+                      <Bar dataKey="inProgress" name="In Progress" stackId="b" fill="#3B82F6" />
+                      <Bar dataKey="pending" name="Pending" stackId="b" fill="#F59E0B" />
+                      <Bar dataKey="overdue" name="Overdue" stackId="b" fill="#E11D48" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                )}
+              </div>
+            </div>
+
+            {/* Chart 3: Task Distribution */}
+            <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                  Organization Task Distribution
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => onNavigateTab("tasks-hub")}
+                  className="text-[11px] font-semibold text-[#FF6200] hover:underline cursor-pointer"
+                >
+                  Open Task Ledger →
+                </button>
+              </div>
+              <div className="h-64 w-full">
+                {(data?.charts?.taskDistribution || []).length === 0 ? (
+                  <div className="h-full flex items-center justify-center text-xs text-slate-400">
+                    No tasks found across organization
+                  </div>
+                ) : (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={data?.charts?.taskDistribution || []}
+                        dataKey="value"
+                        nameKey="name"
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={52}
+                        outerRadius={82}
+                        paddingAngle={3}
+                      >
+                        {(data?.charts?.taskDistribution || []).map((entry: any, idx: number) => (
+                          <Cell key={idx} fill={entry.color} />
+                        ))}
+                      </Pie>
+                      <Tooltip />
+                      <Legend wrapperStyle={{ fontSize: "11px" }} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                )}
+              </div>
+            </div>
+
+            {/* Chart 4: Bug Statistics */}
+            <div className="p-5 rounded-2xl bg-white border border-slate-200 shadow-xs space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                  Bug Resolution &amp; QA Statistics
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => onNavigateTab("bugs-analytics")}
+                  className="text-[11px] font-semibold text-[#FF6200] hover:underline cursor-pointer"
+                >
+                  Inspect Bugs →
+                </button>
+              </div>
+              <div className="h-64 w-full">
+                {(data?.charts?.bugStatistics || []).length === 0 ? (
+                  <div className="h-full flex items-center justify-center text-xs text-slate-400">
+                    No bug records found
+                  </div>
+                ) : (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={data?.charts?.bugStatistics || []} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                      <XAxis dataKey="name" tick={{ fontSize: 10, fill: "#475569" }} />
+                      <YAxis tick={{ fontSize: 11, fill: "#475569" }} />
+                      <Tooltip />
+                      <Bar dataKey="value" name="Bugs" radius={[6, 6, 0, 0]}>
+                        {(data?.charts?.bugStatistics || []).map((entry: any, idx: number) => (
+                          <Cell key={idx} fill={entry.color} />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
+      )}
+
+      {(section === "projects-control" || section === "tasks-hub" || section === "departments") && (
+        <SuperAdminOrgControlSections section={section} data={data} onRefresh={onRefresh} />
       )}
 
       {/* SECTION 2: ALL TEAM MEMBERS – INDIVIDUAL PERFORMANCE */}
@@ -471,6 +699,7 @@ export function SuperAdminMonitoringDashboard({
               >
                 <option value="ALL">All Roles</option>
                 <option value="SUPER_ADMIN">Super Admin</option>
+                <option value="ADMIN">Admin</option>
                 <option value="MANAGER">Manager</option>
                 <option value="TEAM_LEAD">Team Lead</option>
                 <option value="QA">QA</option>

@@ -45,9 +45,16 @@ import {
 import { MemberManageModal } from "@/components/modals/MemberManageModal";
 import { ConfirmActionModal } from "@/components/modals/ConfirmActionModal";
 import {
+  isSuperAdmin,
+  hasAnyAdminPanelAccess,
+  hasEffectivePermission,
+  Permission,
+} from "@/lib/permissions";
+import {
   SuperAdminMonitoringDashboard,
   MonitoringData,
 } from "@/components/admin/SuperAdminMonitoringDashboard";
+import { AdminAccessControlSection } from "@/components/admin/AdminAccessControlSection";
 import { MemberPerformanceModal } from "@/components/admin/MemberPerformanceModal";
 import { ModalShell } from "@/components/modals/ModalShell";
 import { formatDate, formatDateTime, getInitials, getAvatarGradient, getAvatarStyle } from "@/lib/utils";
@@ -57,22 +64,41 @@ interface SuperAdminViewProps {
 }
 
 export function SuperAdminView({ currentUser }: SuperAdminViewProps) {
+  const isSuper = isSuperAdmin(currentUser);
+  const canOpenPanel = isSuper || hasAnyAdminPanelAccess(currentUser);
+  const canTab = (perm: Permission) => isSuper || hasEffectivePermission(currentUser, perm);
+
   const [activeTab, setActiveTab] = useState<
     | "overview"
+    | "projects-control"
+    | "tasks-hub"
+    | "departments"
     | "team-performance"
     | "bugs-analytics"
     | "rejected-bugs"
     | "members"
+    | "admin-access"
     | "project-creators"
     | "nda"
     | "backups"
     | "policies"
     | "hierarchy"
     | "audit"
-  >("overview");
+  >(() => {
+    if (isSuper || hasEffectivePermission(currentUser, "admin.overview.view")) return "overview";
+    if (hasEffectivePermission(currentUser, "admin.projects.manage")) return "projects-control";
+    if (hasEffectivePermission(currentUser, "admin.tasks.manage")) return "tasks-hub";
+    if (hasEffectivePermission(currentUser, "admin.departments.manage")) return "departments";
+    if (hasEffectivePermission(currentUser, "admin.performance.view")) return "team-performance";
+    if (hasEffectivePermission(currentUser, "admin.bugs.view")) return "bugs-analytics";
+    if (hasEffectivePermission(currentUser, "admin.members.manage")) return "members";
+    if (hasEffectivePermission(currentUser, "admin.audit.view")) return "audit";
+    return "overview";
+  });
 
   const [monitoringData, setMonitoringData] = useState<MonitoringData | null>(null);
   const [monitoringLoading, setMonitoringLoading] = useState(true);
+  const [monitoringError, setMonitoringError] = useState<string | null>(null);
   const [members, setMembers] = useState<any[]>([]);
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
   const [backups, setBackups] = useState<any[]>([]);
@@ -162,6 +188,14 @@ export function SuperAdminView({ currentUser }: SuperAdminViewProps) {
   const [deleteConfirm, setDeleteConfirm] = useState<{ id: string; name: string } | null>(null);
   const [restoreConfirm, setRestoreConfirm] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
+
+  // Quick Password Update Modal State
+  const [passwordTarget, setPasswordTarget] = useState<any | null>(null);
+  const [resetPwdValue, setResetPwdValue] = useState("");
+  const [resetPwdConfirm, setResetPwdConfirm] = useState("");
+  const [showResetPwd, setShowResetPwd] = useState(false);
+  const [resetPwdError, setResetPwdError] = useState<string | null>(null);
+  const [resetPwdSuccess, setResetPwdSuccess] = useState<string | null>(null);
 
   // NDA Edit Modal
   const [isNdaModalOpen, setIsNdaModalOpen] = useState(false);
@@ -282,34 +316,37 @@ export function SuperAdminView({ currentUser }: SuperAdminViewProps) {
 
   const fetchMonitoringData = async () => {
     setMonitoringLoading(true);
+    setMonitoringError(null);
     try {
       const res = await fetch("/api/admin/monitoring");
       const json = await res.json();
-      if (json.success && json.data) {
+      if (res.ok && json.success && json.data) {
         setMonitoringData(json.data);
+      } else {
+        setMonitoringError(json?.error?.message || `Failed to load monitoring data (HTTP ${res.status})`);
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error("Failed to fetch monitoring data:", err);
+      setMonitoringError(err?.message || "Network error loading monitoring data");
     } finally {
       setMonitoringLoading(false);
     }
   };
 
   useEffect(() => {
+    if (!canOpenPanel) return;
     const loadAll = async () => {
       setLoading(true);
-      await Promise.all([
-        fetchMonitoringData(),
-        fetchMembers(),
-        fetchAuditLogs(),
-        fetchBackups(),
-        fetchPolicies(),
-        fetchNdaData(),
-      ]);
+      const tasksToLoad: Promise<any>[] = [fetchMonitoringData(), fetchMembers()];
+      if (canTab("admin.audit.view")) tasksToLoad.push(fetchAuditLogs());
+      if (isSuper) {
+        tasksToLoad.push(fetchBackups(), fetchPolicies(), fetchNdaData());
+      }
+      await Promise.all(tasksToLoad);
       setLoading(false);
     };
     loadAll();
-  }, []);
+  }, [canOpenPanel]);
 
   const handleCreateMember = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -508,6 +545,18 @@ export function SuperAdminView({ currentUser }: SuperAdminViewProps) {
   const pendingCount = members.length - acceptedCount;
   const complianceRate = members.length > 0 ? Math.round((acceptedCount / members.length) * 100) : 100;
 
+  if (!canOpenPanel) {
+    return (
+      <div className="p-8 max-w-xl mx-auto mt-12 rounded-2xl bg-rose-50 border border-rose-200 text-center space-y-2">
+        <Shield className="w-8 h-8 text-rose-600 mx-auto" />
+        <h2 className="text-base font-bold text-rose-900">Admin Access Restricted</h2>
+        <p className="text-xs text-rose-700">
+          Only authorized Super Administrators or Admins with granted permissions can access the Organization Management &amp; Control Center.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto text-slate-800 animate-fade-in pb-16">
       {/* Header */}
@@ -516,191 +565,303 @@ export function SuperAdminView({ currentUser }: SuperAdminViewProps) {
           <div className="flex items-center gap-2 mb-1.5">
             <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-orange-50 border border-orange-200 text-[#FF6200] flex items-center gap-1">
               <Shield className="w-3 h-3" />
-              <span>Super Admin Master Control</span>
+              <span>{isSuper ? "Super Admin Master Control" : "Delegated Admin Access"}</span>
             </span>
             <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
-              White Theme Active
+              {isSuper ? "Full Authority" : "Permission-Scoped Access"}
             </span>
           </div>
           <h1 className="text-2xl font-black tracking-tight text-slate-900">
             Administrative Management & Compliance Center
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Complete centralized management: Members, Reporting Hierarchy, Mandatory NDA Compliance, Database Snapshots, and Audit Logs.
+            Complete centralized management: Projects, Tasks, Members, Admin Permissions, Departments, Bugs, and Audit Logs.
           </p>
         </div>
 
         <div className="flex items-center gap-2.5">
-          <button
-            onClick={handleCreateBackup}
-            disabled={actionLoading}
-            className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
-          >
-            <Database className="w-3.5 h-3.5 text-[#FF6200]" />
-            <span>Snapshot DB</span>
-          </button>
+          {isSuper && (
+            <button
+              onClick={handleCreateBackup}
+              disabled={actionLoading}
+              className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer"
+            >
+              <Database className="w-3.5 h-3.5 text-[#FF6200]" />
+              <span>Snapshot DB</span>
+            </button>
+          )}
 
-          <button
-            onClick={() => setIsCreateModalOpen(true)}
-            className="px-4 py-2 rounded-xl bg-[#FF6200] hover:bg-[#e05600] text-white text-xs font-bold transition-all shadow-md shadow-[#FF6200]/20 flex items-center gap-1.5 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add Member</span>
-          </button>
+          {canTab("admin.members.manage") && (
+            <button
+              onClick={() => setIsCreateModalOpen(true)}
+              className="px-4 py-2 rounded-xl bg-[#FF6200] hover:bg-[#e05600] text-white text-xs font-bold transition-all shadow-md shadow-[#FF6200]/20 flex items-center gap-1.5 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add Member</span>
+            </button>
+          )}
         </div>
       </div>
 
       {/* Tabs */}
       <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-200 pb-2 text-xs">
-        <button
-          onClick={() => setActiveTab("overview")}
-          className={`px-3.5 py-2 rounded-xl font-bold transition-all flex items-center gap-2 cursor-pointer ${
-            activeTab === "overview"
-              ? "bg-orange-50 text-[#FF6200] border border-orange-200 shadow-sm"
-              : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-          }`}
-        >
-          <TrendingUp className="w-4 h-4" />
-          <span>Overview Dashboard</span>
-        </button>
+        {canTab("admin.overview.view") && (
+          <button
+            onClick={() => setActiveTab("overview")}
+            className={`px-3.5 py-2 rounded-xl font-bold transition-all flex items-center gap-2 cursor-pointer ${
+              activeTab === "overview"
+                ? "bg-orange-50 text-[#FF6200] border border-orange-200 shadow-sm"
+                : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+            }`}
+          >
+            <TrendingUp className="w-4 h-4" />
+            <span>Overview Dashboard</span>
+          </button>
+        )}
 
-        <button
-          onClick={() => setActiveTab("team-performance")}
-          className={`px-3.5 py-2 rounded-xl font-bold transition-all flex items-center gap-2 cursor-pointer ${
-            activeTab === "team-performance"
-              ? "bg-orange-50 text-[#FF6200] border border-orange-200 shadow-sm"
-              : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-          }`}
-        >
-          <UserCheck className="w-4 h-4" />
-          <span>Team Performance ({monitoringData?.members?.length ?? members.length})</span>
-        </button>
+        {canTab("admin.projects.manage") && (
+          <button
+            onClick={() => setActiveTab("projects-control")}
+            className={`px-3.5 py-2 rounded-xl font-bold transition-all flex items-center gap-2 cursor-pointer ${
+              activeTab === "projects-control"
+                ? "bg-orange-50 text-[#FF6200] border border-orange-200 shadow-sm"
+                : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+            }`}
+          >
+            <FolderKanban className="w-4 h-4" />
+            <span>Projects ({monitoringData?.projects?.length ?? 0})</span>
+          </button>
+        )}
 
-        <button
-          onClick={() => setActiveTab("bugs-analytics")}
-          className={`px-3.5 py-2 rounded-xl font-bold transition-all flex items-center gap-2 cursor-pointer ${
-            activeTab === "bugs-analytics"
-              ? "bg-orange-50 text-[#FF6200] border border-orange-200 shadow-sm"
-              : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-          }`}
-        >
-          <Bug className="w-4 h-4" />
-          <span>Bug Analytics ({monitoringData?.bugs?.length ?? 0})</span>
-        </button>
+        {canTab("admin.tasks.manage") && (
+          <button
+            onClick={() => setActiveTab("tasks-hub")}
+            className={`px-3.5 py-2 rounded-xl font-bold transition-all flex items-center gap-2 cursor-pointer ${
+              activeTab === "tasks-hub"
+                ? "bg-orange-50 text-[#FF6200] border border-orange-200 shadow-sm"
+                : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+            }`}
+          >
+            <CheckCircle2 className="w-4 h-4" />
+            <span>Tasks, Deadlines &amp; Vault ({monitoringData?.tasks?.length ?? 0})</span>
+          </button>
+        )}
 
-        <button
-          onClick={() => setActiveTab("rejected-bugs")}
-          className={`px-3.5 py-2 rounded-xl font-bold transition-all flex items-center gap-2 cursor-pointer ${
-            activeTab === "rejected-bugs"
-              ? "bg-rose-50 text-rose-700 border border-rose-200 shadow-sm"
-              : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-          }`}
-        >
-          <XCircle className="w-4 h-4 text-rose-600" />
-          <span>Rejected Bugs ({monitoringData?.rejectedBugs?.length ?? 0})</span>
-        </button>
+        {canTab("admin.departments.manage") && (
+          <button
+            onClick={() => setActiveTab("departments")}
+            className={`px-3.5 py-2 rounded-xl font-bold transition-all flex items-center gap-2 cursor-pointer ${
+              activeTab === "departments"
+                ? "bg-orange-50 text-[#FF6200] border border-orange-200 shadow-sm"
+                : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+            }`}
+          >
+            <Building2 className="w-4 h-4" />
+            <span>Departments ({monitoringData?.departments?.length ?? 0})</span>
+          </button>
+        )}
 
-        <button
-          onClick={() => setActiveTab("members")}
-          className={`px-3.5 py-2 rounded-xl font-bold transition-all flex items-center gap-2 cursor-pointer ${
-            activeTab === "members"
-              ? "bg-orange-50 text-[#FF6200] border border-orange-200 shadow-sm"
-              : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-          }`}
-        >
-          <Users className="w-4 h-4" />
-          <span>Members Directory ({members.length})</span>
-        </button>
+        {canTab("admin.performance.view") && (
+          <button
+            onClick={() => setActiveTab("team-performance")}
+            className={`px-3.5 py-2 rounded-xl font-bold transition-all flex items-center gap-2 cursor-pointer ${
+              activeTab === "team-performance"
+                ? "bg-orange-50 text-[#FF6200] border border-orange-200 shadow-sm"
+                : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+            }`}
+          >
+            <UserCheck className="w-4 h-4" />
+            <span>Team Performance ({monitoringData?.members?.length ?? members.length})</span>
+          </button>
+        )}
 
-        <button
-          onClick={() => setActiveTab("project-creators")}
-          className={`px-3.5 py-2 rounded-xl font-bold transition-all flex items-center gap-2 cursor-pointer ${
-            activeTab === "project-creators"
-              ? "bg-orange-50 text-[#FF6200] border border-orange-200 shadow-sm"
-              : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-          }`}
-        >
-          <FolderPlus className="w-4 h-4" />
-          <span>
-            Project Creators ({members.filter((m) => m.role === "SUPER_ADMIN" || m.canCreateProject).length})
-          </span>
-        </button>
+        {canTab("admin.bugs.view") && (
+          <>
+            <button
+              onClick={() => setActiveTab("bugs-analytics")}
+              className={`px-3.5 py-2 rounded-xl font-bold transition-all flex items-center gap-2 cursor-pointer ${
+                activeTab === "bugs-analytics"
+                  ? "bg-orange-50 text-[#FF6200] border border-orange-200 shadow-sm"
+                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+              }`}
+            >
+              <Bug className="w-4 h-4" />
+              <span>Bug Analytics ({monitoringData?.bugs?.length ?? 0})</span>
+            </button>
 
-        <button
-          onClick={() => setActiveTab("nda")}
-          className={`px-3.5 py-2 rounded-xl font-bold transition-all flex items-center gap-2 cursor-pointer ${
-            activeTab === "nda"
-              ? "bg-orange-50 text-[#FF6200] border border-orange-200 shadow-sm"
-              : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-          }`}
-        >
-          <FileText className="w-4 h-4" />
-          <span>NDA & Compliance ({complianceRate}%)</span>
-        </button>
+            <button
+              onClick={() => setActiveTab("rejected-bugs")}
+              className={`px-3.5 py-2 rounded-xl font-bold transition-all flex items-center gap-2 cursor-pointer ${
+                activeTab === "rejected-bugs"
+                  ? "bg-rose-50 text-rose-700 border border-rose-200 shadow-sm"
+                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+              }`}
+            >
+              <XCircle className="w-4 h-4 text-rose-600" />
+              <span>Rejected Bugs ({monitoringData?.rejectedBugs?.length ?? 0})</span>
+            </button>
+          </>
+        )}
 
-        <button
-          onClick={() => setActiveTab("backups")}
-          className={`px-3.5 py-2 rounded-xl font-bold transition-all flex items-center gap-2 cursor-pointer ${
-            activeTab === "backups"
-              ? "bg-orange-50 text-[#FF6200] border border-orange-200 shadow-sm"
-              : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-          }`}
-        >
-          <Database className="w-4 h-4" />
-          <span>Database & Backups ({backups.length})</span>
-        </button>
+        {canTab("admin.members.manage") && (
+          <button
+            onClick={() => setActiveTab("members")}
+            className={`px-3.5 py-2 rounded-xl font-bold transition-all flex items-center gap-2 cursor-pointer ${
+              activeTab === "members"
+                ? "bg-orange-50 text-[#FF6200] border border-orange-200 shadow-sm"
+                : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+            }`}
+          >
+            <Users className="w-4 h-4" />
+            <span>Members Directory ({members.length})</span>
+          </button>
+        )}
 
-        <button
-          onClick={() => setActiveTab("policies")}
-          className={`px-3.5 py-2 rounded-xl font-bold transition-all flex items-center gap-2 cursor-pointer ${
-            activeTab === "policies"
-              ? "bg-orange-50 text-[#FF6200] border border-orange-200 shadow-sm"
-              : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-          }`}
-        >
-          <BookOpen className="w-4 h-4" />
-          <span>Company Policies ({policies.length})</span>
-        </button>
+        {isSuper && (
+          <>
+            <button
+              onClick={() => setActiveTab("admin-access")}
+              className={`px-3.5 py-2 rounded-xl font-bold transition-all flex items-center gap-2 cursor-pointer ${
+                activeTab === "admin-access"
+                  ? "bg-orange-50 text-[#FF6200] border border-orange-200 shadow-sm"
+                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+              }`}
+            >
+              <Key className="w-4 h-4" />
+              <span>
+                Admin Access ({members.filter((m) => m.role === "ADMIN" || m.role === "SUPER_ADMIN").length})
+              </span>
+            </button>
 
-        <button
-          onClick={() => setActiveTab("hierarchy")}
-          className={`px-3.5 py-2 rounded-xl font-bold transition-all flex items-center gap-2 cursor-pointer ${
-            activeTab === "hierarchy"
-              ? "bg-orange-50 text-[#FF6200] border border-orange-200 shadow-sm"
-              : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-          }`}
-        >
-          <Network className="w-4 h-4" />
-          <span>Reporting Structure</span>
-        </button>
+            <button
+              onClick={() => setActiveTab("project-creators")}
+              className={`px-3.5 py-2 rounded-xl font-bold transition-all flex items-center gap-2 cursor-pointer ${
+                activeTab === "project-creators"
+                  ? "bg-orange-50 text-[#FF6200] border border-orange-200 shadow-sm"
+                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+              }`}
+            >
+              <FolderPlus className="w-4 h-4" />
+              <span>
+                Project Creators ({members.filter((m) => m.role === "SUPER_ADMIN" || m.canCreateProject).length})
+              </span>
+            </button>
 
-        <button
-          onClick={() => setActiveTab("audit")}
-          className={`px-3.5 py-2 rounded-xl font-bold transition-all flex items-center gap-2 cursor-pointer ${
-            activeTab === "audit"
-              ? "bg-orange-50 text-[#FF6200] border border-orange-200 shadow-sm"
-              : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-          }`}
-        >
-          <Activity className="w-4 h-4" />
-          <span>Audit Trail ({auditLogs.length})</span>
-        </button>
+            <button
+              onClick={() => setActiveTab("nda")}
+              className={`px-3.5 py-2 rounded-xl font-bold transition-all flex items-center gap-2 cursor-pointer ${
+                activeTab === "nda"
+                  ? "bg-orange-50 text-[#FF6200] border border-orange-200 shadow-sm"
+                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+              }`}
+            >
+              <FileText className="w-4 h-4" />
+              <span>NDA & Compliance ({complianceRate}%)</span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab("backups")}
+              className={`px-3.5 py-2 rounded-xl font-bold transition-all flex items-center gap-2 cursor-pointer ${
+                activeTab === "backups"
+                  ? "bg-orange-50 text-[#FF6200] border border-orange-200 shadow-sm"
+                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+              }`}
+            >
+              <Database className="w-4 h-4" />
+              <span>Database & Backups ({backups.length})</span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab("policies")}
+              className={`px-3.5 py-2 rounded-xl font-bold transition-all flex items-center gap-2 cursor-pointer ${
+                activeTab === "policies"
+                  ? "bg-orange-50 text-[#FF6200] border border-orange-200 shadow-sm"
+                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+              }`}
+            >
+              <BookOpen className="w-4 h-4" />
+              <span>Company Policies ({policies.length})</span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab("hierarchy")}
+              className={`px-3.5 py-2 rounded-xl font-bold transition-all flex items-center gap-2 cursor-pointer ${
+                activeTab === "hierarchy"
+                  ? "bg-orange-50 text-[#FF6200] border border-orange-200 shadow-sm"
+                  : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+              }`}
+            >
+              <Network className="w-4 h-4" />
+              <span>Reporting Structure</span>
+            </button>
+          </>
+        )}
+
+        {canTab("admin.audit.view") && (
+          <button
+            onClick={() => setActiveTab("audit")}
+            className={`px-3.5 py-2 rounded-xl font-bold transition-all flex items-center gap-2 cursor-pointer ${
+              activeTab === "audit"
+                ? "bg-orange-50 text-[#FF6200] border border-orange-200 shadow-sm"
+                : "text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+            }`}
+          >
+            <Activity className="w-4 h-4" />
+            <span>Audit Trail ({auditLogs.length})</span>
+          </button>
+        )}
       </div>
+
+      {activeTab === "admin-access" && isSuper && (
+        <AdminAccessControlSection
+          members={members}
+          currentUser={currentUser}
+          onRefresh={() => {
+            fetchMembers();
+            fetchMonitoringData();
+            fetchAuditLogs();
+          }}
+        />
+      )}
 
       {/* ========================================================
           NEW MONITORING TABS: OVERVIEW, TEAM PERFORMANCE, BUG ANALYTICS, REJECTED BUGS
       ======================================================== */}
       {(activeTab === "overview" ||
+        activeTab === "projects-control" ||
+        activeTab === "tasks-hub" ||
+        activeTab === "departments" ||
         activeTab === "team-performance" ||
         activeTab === "bugs-analytics" ||
         activeTab === "rejected-bugs") && (
-        <SuperAdminMonitoringDashboard
-          section={activeTab}
-          data={monitoringData}
-          loading={monitoringLoading}
-          onNavigateTab={(tab) => setActiveTab(tab)}
-          onRefresh={fetchMonitoringData}
-        />
+        <>
+          {monitoringError && (
+            <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 shrink-0" />
+                <span>{monitoringError}</span>
+              </div>
+              <button
+                type="button"
+                onClick={fetchMonitoringData}
+                className="px-3 py-1 rounded-lg bg-white border border-rose-200 font-bold hover:bg-rose-100 cursor-pointer"
+              >
+                Retry
+              </button>
+            </div>
+          )}
+          <SuperAdminMonitoringDashboard
+            section={activeTab}
+            data={monitoringData}
+            loading={monitoringLoading}
+            onNavigateTab={(tab) => setActiveTab(tab)}
+            onRefresh={() => {
+              fetchMonitoringData();
+              fetchMembers();
+              fetchAuditLogs();
+            }}
+          />
+        </>
       )}
 
       {/* ========================================================
@@ -734,6 +895,7 @@ export function SuperAdminView({ currentUser }: SuperAdminViewProps) {
               >
                 <option value="ALL">All Roles</option>
                 <option value="SUPER_ADMIN">Super Admin</option>
+                <option value="ADMIN">Admin</option>
                 <option value="HR_ADMIN">HR Admin</option>
                 <option value="MANAGER">Manager</option>
                 <option value="TEAM_LEAD">Team Lead</option>
@@ -897,6 +1059,24 @@ export function SuperAdminView({ currentUser }: SuperAdminViewProps) {
                             >
                               Manage
                             </button>
+
+                            {/* Update / Reset Password */}
+                            {(isSuper || (m.role !== "SUPER_ADMIN" && m.role !== "ADMIN")) && (
+                              <button
+                                onClick={() => {
+                                  setPasswordTarget(m);
+                                  setResetPwdValue("");
+                                  setResetPwdConfirm("");
+                                  setResetPwdError(null);
+                                  setResetPwdSuccess(null);
+                                }}
+                                className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-[11px] font-semibold transition-colors cursor-pointer flex items-center gap-1"
+                                title="Update login password for this member"
+                              >
+                                <Key className="w-3 h-3 text-[#FF6200]" />
+                                <span>Password</span>
+                              </button>
+                            )}
 
                             {/* Deactivate / Remove */}
                             {m.id !== currentUser?.id && (
@@ -1075,6 +1255,7 @@ export function SuperAdminView({ currentUser }: SuperAdminViewProps) {
               >
                 <option value="ALL">All Roles</option>
                 <option value="SUPER_ADMIN">Super Admin</option>
+                <option value="ADMIN">Admin</option>
                 <option value="HR_ADMIN">HR Admin</option>
                 <option value="MANAGER">Manager</option>
                 <option value="TEAM_LEAD">Team Lead</option>
@@ -1705,7 +1886,13 @@ export function SuperAdminView({ currentUser }: SuperAdminViewProps) {
                         {formatDateTime(log.createdAt)}
                       </td>
                       <td className="py-3 px-4 max-w-xs truncate text-slate-600 font-mono text-[11px]">
-                        {log.details || log.metadata ? JSON.stringify(log.details || log.metadata) : "—"}
+                        {log.details
+                          ? JSON.stringify(log.details)
+                          : log.detailsJson
+                            ? log.detailsJson
+                            : log.metadata
+                              ? JSON.stringify(log.metadata)
+                              : "—"}
                       </td>
                     </tr>
                   ))
@@ -2095,6 +2282,7 @@ export function SuperAdminView({ currentUser }: SuperAdminViewProps) {
                   <option value="MANAGER">Manager</option>
                   <option value="QA">QA Engineer</option>
                   <option value="HR_ADMIN">HR Admin</option>
+                  <option value="ADMIN">Admin (Delegated Org Access)</option>
                   <option value="SUPER_ADMIN">Super Admin</option>
                 </select>
               </div>
@@ -2356,6 +2544,142 @@ export function SuperAdminView({ currentUser }: SuperAdminViewProps) {
             Close
           </button>
         </div>
+      </ModalShell>
+      {/* Quick Update Member Password Modal */}
+      <ModalShell
+        isOpen={Boolean(passwordTarget)}
+        onClose={() => !actionLoading && setPasswordTarget(null)}
+        titleId="sa-update-password-title"
+        maxWidthClass="max-w-md"
+        roundedClass="rounded-2xl"
+      >
+        {passwordTarget && (
+          <>
+            <div className="shrink-0 flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 rounded-xl bg-orange-100 text-[#FF6200] border border-orange-200">
+                  <Key className="w-4 h-4" />
+                </div>
+                <div>
+                  <h2 id="sa-update-password-title" className="text-sm font-bold text-slate-900">
+                    Update Member Password
+                  </h2>
+                  <p className="text-[11px] text-slate-500">
+                    {passwordTarget.name} ({passwordTarget.email})
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => !actionLoading && setPasswordTarget(null)}
+                className="p-1.5 rounded-lg hover:bg-slate-200 text-slate-400 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setResetPwdError(null);
+                setResetPwdSuccess(null);
+                if (resetPwdValue.length < 6) {
+                  setResetPwdError("Password must be at least 6 characters.");
+                  return;
+                }
+                if (resetPwdValue !== resetPwdConfirm) {
+                  setResetPwdError("Passwords do not match.");
+                  return;
+                }
+                setActionLoading(true);
+                try {
+                  const res = await fetch(`/api/admin/members/${passwordTarget.id}`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ newPassword: resetPwdValue }),
+                  });
+                  const json = await res.json();
+                  if (json.success) {
+                    setResetPwdSuccess(json.message || `Password updated successfully for ${passwordTarget.name}`);
+                    setResetPwdValue("");
+                    setResetPwdConfirm("");
+                    fetchAuditLogs();
+                  } else {
+                    setResetPwdError(json.error?.message || "Failed to update password");
+                  }
+                } catch {
+                  setResetPwdError("Network error updating password");
+                } finally {
+                  setActionLoading(false);
+                }
+              }}
+              className="flex flex-col flex-1 min-h-0 overflow-hidden text-xs"
+            >
+              <div className="flex-1 min-h-0 overflow-y-auto p-6 space-y-4">
+                {resetPwdError && (
+                  <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-medium">
+                    {resetPwdError}
+                  </div>
+                )}
+                {resetPwdSuccess && (
+                  <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 font-medium">
+                    {resetPwdSuccess}
+                  </div>
+                )}
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">New Password *</label>
+                  <div className="relative">
+                    <input
+                      type={showResetPwd ? "text" : "password"}
+                      required
+                      minLength={6}
+                      placeholder="Minimum 6 characters"
+                      value={resetPwdValue}
+                      onChange={(e) => setResetPwdValue(e.target.value)}
+                      className="w-full pl-3 pr-9 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-[#FF6200]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowResetPwd(!showResetPwd)}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                    >
+                      {showResetPwd ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">Confirm New Password *</label>
+                  <input
+                    type={showResetPwd ? "text" : "password"}
+                    required
+                    minLength={6}
+                    placeholder="Re-enter password"
+                    value={resetPwdConfirm}
+                    onChange={(e) => setResetPwdConfirm(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-[#FF6200]"
+                  />
+                </div>
+              </div>
+
+              <div className="shrink-0 flex justify-end gap-2 px-6 py-3.5 border-t border-slate-200 bg-slate-50">
+                <button
+                  type="button"
+                  onClick={() => setPasswordTarget(null)}
+                  className="px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 cursor-pointer"
+                >
+                  Close
+                </button>
+                <button
+                  type="submit"
+                  disabled={actionLoading}
+                  className="px-5 py-2 rounded-xl bg-[#FF6200] hover:bg-[#e05600] text-white font-bold cursor-pointer disabled:opacity-50"
+                >
+                  {actionLoading ? "Updating..." : "Update Password"}
+                </button>
+              </div>
+            </form>
+          </>
+        )}
       </ModalShell>
     </div>
   );

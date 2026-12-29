@@ -106,15 +106,31 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       return NextResponse.json({ success: false, error: { code: "NOT_FOUND", message: "Project not found" } }, { status: 404 });
     }
 
+    const isSuper = isSuperAdmin(currentUser.role);
+    const isProjectOwnerOrMember =
+      isSuper ||
+      currentUser.role === "ADMIN" ||
+      existing.leadId === currentUser.id ||
+      existing.managerId === currentUser.id ||
+      existing.teamLeadId === currentUser.id ||
+      existing.members.some((m) => m.userId === currentUser.id);
+
+    if (!isProjectOwnerOrMember) {
+      return NextResponse.json(
+        { success: false, error: { code: "FORBIDDEN", message: "You do not have permission to update this project" } },
+        { status: 403 }
+      );
+    }
+
     const updateData: any = {};
     if (body.name) updateData.name = body.name.trim();
     if (body.description !== undefined) updateData.description = body.description;
     if (body.status) updateData.status = body.status;
-    if (body.leadId) updateData.leadId = body.leadId;
-    if (body.managerId !== undefined) updateData.managerId = body.managerId;
-    if (body.teamLeadId !== undefined) updateData.teamLeadId = body.teamLeadId;
-    if (body.startDate) updateData.startDate = new Date(body.startDate);
-    if (body.endDate) updateData.endDate = new Date(body.endDate);
+    if (body.leadId !== undefined) updateData.leadId = body.leadId || null;
+    if (body.managerId !== undefined) updateData.managerId = body.managerId || null;
+    if (body.teamLeadId !== undefined) updateData.teamLeadId = body.teamLeadId || null;
+    if (body.startDate !== undefined) updateData.startDate = body.startDate ? new Date(body.startDate) : null;
+    if (body.endDate !== undefined) updateData.endDate = body.endDate ? new Date(body.endDate) : null;
 
     const updated = await prisma.project.update({
       where: { id: existing.id },

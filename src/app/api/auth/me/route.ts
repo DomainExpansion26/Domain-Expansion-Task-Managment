@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUserFromRequest } from "@/lib/auth";
-import { ROLE_PERMISSIONS, Role, isHRMSActive } from "@/lib/permissions";
+import { ROLE_PERMISSIONS, Role, getEffectivePermissions, isHRMSActive } from "@/lib/permissions";
 
 export async function GET(request: NextRequest) {
   try {
@@ -15,11 +15,7 @@ export async function GET(request: NextRequest) {
       return response;
     }
 
-    const basePermissions = ROLE_PERMISSIONS[user.role as Role] || [];
-    const permissions = [...basePermissions];
-    if (user.canCreateProject && !permissions.includes("project.create")) {
-      permissions.push("project.create");
-    }
+    const permissions = getEffectivePermissions(user);
 
     return NextResponse.json({
       success: true,

@@ -1055,7 +1055,10 @@ export function TeamView({
                     )}
                     <option value="QA">🧪 QA Engineer (Defects & verification)</option>
                     {isSuper && (
-                      <option value="SUPER_ADMIN">👑 Super Admin (Full organization control)</option>
+                      <>
+                        <option value="ADMIN">🛡️ Admin (Delegated org access)</option>
+                        <option value="SUPER_ADMIN">👑 Super Admin (Full organization control)</option>
+                      </>
                     )}
                   </select>
                 </div>

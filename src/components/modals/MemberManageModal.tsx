@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { ModalShell } from "@/components/modals/ModalShell";
+import { ADMIN_CAPABILITIES, DEFAULT_ADMIN_PERMISSIONS, Permission } from "@/lib/permissions";
 import { X, Shield, Key, UserCheck, AlertCircle, Building2, Briefcase, Trash2, Eye, EyeOff, Calendar, FileCheck, FolderPlus } from "lucide-react";
 
 interface MemberManageModalProps {
@@ -36,6 +37,9 @@ export function MemberManageModal({
   const [ndaAccepted, setNdaAccepted] = useState<boolean>(member?.ndaAccepted ?? false);
   const [canCreateProject, setCanCreateProject] = useState<boolean>(
     member?.role === "SUPER_ADMIN" ? true : Boolean(member?.canCreateProject)
+  );
+  const [adminPermissions, setAdminPermissions] = useState<Permission[]>(
+    Array.isArray(member?.adminPermissions) ? member.adminPermissions : []
   );
   const [newPassword, setNewPassword] = useState("");
   const [showNewPassword, setShowNewPassword] = useState(false);
@@ -73,7 +77,8 @@ export function MemberManageModal({
           accountStatus,
           joiningDate: joiningDate || null,
           ndaAccepted,
-          canCreateProject: isSuperAdminUser ? true : canCreateProject,
+          canCreateProject: isSuperAdminUser ? true : (canCreateProject || (role === "ADMIN" && adminPermissions.includes("project.create"))),
+          adminPermissions: role === "ADMIN" ? adminPermissions : [],
           isActive: accountStatus === "ACTIVE",
         }),
       });
@@ -111,8 +116,9 @@ export function MemberManageModal({
 
       const json = await res.json();
       if (json.success) {
-        setSuccessMsg(`Password reset successfully for ${member.name}`);
+        setSuccessMsg(`Password updated successfully for ${member.name}`);
         setNewPassword("");
+        onMemberUpdated();
       } else {
         setError(json.error?.message || "Failed to reset password");
       }
@@ -200,7 +206,13 @@ export function MemberManageModal({
                 <label className="block text-slate-700 font-semibold mb-1">Assigned Role *</label>
                 <select
                   value={role}
-                  onChange={(e) => setRole(e.target.value)}
+                  onChange={(e) => {
+                    const nextRole = e.target.value;
+                    setRole(nextRole);
+                    if (nextRole === "ADMIN" && adminPermissions.length === 0) {
+                      setAdminPermissions([...DEFAULT_ADMIN_PERMISSIONS]);
+                    }
+                  }}
                   className="w-full bg-slate-50/50 border border-slate-300 rounded-lg px-3 py-2 text-slate-900 font-bold focus:bg-white focus:outline-none focus:border-[#FF6200]"
                 >
                   <option value="MEMBER">Member (Standard worker)</option>
@@ -208,6 +220,7 @@ export function MemberManageModal({
                   <option value="MANAGER">Manager / Project Lead</option>
                   <option value="QA">QA Engineer</option>
                   <option value="HR_ADMIN">HR Administrator</option>
+                  <option value="ADMIN">Admin (Delegated Org Access)</option>
                   <option value="SUPER_ADMIN">Super Admin</option>
                 </select>
               </div>
@@ -313,6 +326,52 @@ export function MemberManageModal({
                 </select>
               </div>
             </div>
+
+            {/* Granular Delegated Admin Permissions when role === ADMIN */}
+            {role === "ADMIN" && !isSuperAdminUser && (
+              <div className="p-4 rounded-xl bg-slate-50 border border-orange-200 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                    <Shield className="w-3.5 h-3.5 text-[#FF6200]" />
+                    <span>Delegated Admin Permissions ({adminPermissions.length})</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setAdminPermissions(ADMIN_CAPABILITIES.map((c) => c.key))}
+                    className="text-[10px] font-bold text-[#FF6200] hover:underline cursor-pointer"
+                  >
+                    Grant All
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {ADMIN_CAPABILITIES.map((cap) => {
+                    const checked = adminPermissions.includes(cap.key);
+                    return (
+                      <label
+                        key={cap.key}
+                        className={`flex items-start gap-2 p-2 rounded-lg border cursor-pointer ${
+                          checked ? "bg-orange-50/60 border-orange-300" : "bg-white border-slate-200"
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() =>
+                            setAdminPermissions((prev) =>
+                              prev.includes(cap.key) ? prev.filter((p) => p !== cap.key) : [...prev, cap.key]
+                            )
+                          }
+                          className="mt-0.5 accent-[#FF6200]"
+                        />
+                        <div className="min-w-0">
+                          <div className="font-semibold text-slate-800 text-[11px]">{cap.label}</div>
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             {/* Project Creation Permission */}
             <div className="p-4 rounded-xl bg-orange-50/70 border border-orange-200/90 flex items-center justify-between gap-4">

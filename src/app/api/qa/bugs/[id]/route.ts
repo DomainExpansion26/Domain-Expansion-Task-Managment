@@ -387,6 +387,22 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
 
     await prisma.qABug.delete({ where: { id: existing.id } });
 
+    try {
+      await prisma.auditLog.create({
+        data: {
+          userId: currentUser.id,
+          action: "QA_BUG_DELETED",
+          entityType: "QA_BUG",
+          entityId: existing.id,
+          detailsJson: JSON.stringify({
+            bugKey: existing.bugKey,
+            title: existing.title,
+            deletedBy: currentUser.name,
+          }),
+        },
+      });
+    } catch {}
+
     return NextResponse.json({
       success: true,
       message: `Bug ${existing.bugKey} deleted successfully`,

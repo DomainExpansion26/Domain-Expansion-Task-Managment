@@ -367,6 +367,21 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
       },
     });
 
+    await prisma.auditLog.create({
+      data: {
+        userId: currentUser.id,
+        action: "PROJECT_MEMBER_ROLE_UPDATED",
+        entityType: "PROJECT",
+        entityId: project.id,
+        detailsJson: JSON.stringify({
+          projectKey: project.key,
+          targetUserId: userId,
+          targetUserName: updated.user.name,
+          newProjectRole: normalizedRole,
+        }),
+      },
+    });
+
     return NextResponse.json({
       success: true,
       data: {
@@ -434,6 +449,19 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
           projectId: project.id,
           userId,
         },
+      },
+    });
+
+    await prisma.auditLog.create({
+      data: {
+        userId: currentUser.id,
+        action: "PROJECT_MEMBER_REMOVED",
+        entityType: "PROJECT",
+        entityId: project.id,
+        detailsJson: JSON.stringify({
+          projectKey: project.key,
+          removedUserId: userId,
+        }),
       },
     });
 

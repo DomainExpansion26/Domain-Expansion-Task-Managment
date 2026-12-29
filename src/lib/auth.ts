@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma, withDbRetry } from "./prisma";
-import { hasPermission, normalizeRole, Permission, Role, isSuperAdmin, isHRAdmin, isManager, isTeamLead, isQA } from "./permissions";
+import { hasPermission, hasEffectivePermission, hasAnyAdminPanelAccess, getEffectivePermissions, parseAdminPermissions, normalizeRole, Permission, Role, isSuperAdmin, isHRAdmin, isManager, isTeamLead, isQA } from "./permissions";
 
 const JWT_SECRET = process.env.JWT_SECRET || "domain-expansion-super-secret-jwt-key-2026-production";
 const COOKIE_NAME = "dx_session_token";
@@ -144,10 +144,26 @@ export async function getCurrentUserFromRequest(request?: NextRequest) {
       return null;
     }
 
-    return {
+    let adminPermissions: Permission[] = [];
+    try {
+      const permRows = (await prisma.$queryRaw`
+        SELECT "adminPermissions" FROM "User" WHERE id = ${user.id} LIMIT 1
+      `) as Array<{ adminPermissions: string | null }>;
+      adminPermissions = parseAdminPermissions(permRows?.[0]?.adminPermissions);
+    } catch {
+      adminPermissions = [];
+    }
+
+    const normalizedUser = {
       ...user,
       role: normalizeRole(user.role),
       canCreateProject: Boolean(user.canCreateProject),
+      adminPermissions,
+    };
+
+    return {
+      ...normalizedUser,
+      effectivePermissions: getEffectivePermissions(normalizedUser),
     };
   } catch (err) {
     console.error("getCurrentUserFromRequest error:", err);
@@ -170,7 +186,22 @@ export async function requireAuth(request?: NextRequest, options?: { allowPendin
 
 export async function requireUserPermission(permission: Permission, request?: NextRequest) {
   const user = await requireAuth(request);
-  if (!hasPermission(user.role, permission)) {
+  if (!hasEffectivePermission(user, permission)) {
+    throw new Error("FORBIDDEN");
+  }
+  return user;
+}
+
+export async function requireAdminAccess(requiredPermission?: Permission, request?: NextRequest) {
+  const user = await requireAuth(request);
+  if (isSuperAdmin(user.role)) return user;
+  if (normalizeRole(user.role) !== "ADMIN") {
+    throw new Error("FORBIDDEN");
+  }
+  if (requiredPermission && !hasEffectivePermission(user, requiredPermission)) {
+    throw new Error("FORBIDDEN");
+  }
+  if (!requiredPermission && !hasAnyAdminPanelAccess(user)) {
     throw new Error("FORBIDDEN");
   }
   return user;
